@@ -188,11 +188,16 @@ def sub_path(sid, name):
     return 'submissions/%s/%s' % (sid, name)
 
 
-def read_sub(sid):
-    raw, _sha = gh_get_file(INBOX_REPO, sub_path(sid, 'meta.json'))
-    if not raw:
-        return None
-    return json.loads(raw.decode())
+def read_sub(sid, attempts=3):
+    # GitHub's contents API can briefly miss a file written a second ago,
+    # so a fresh submission is retried before we call it missing.
+    for i in range(attempts):
+        raw, _sha = gh_get_file(INBOX_REPO, sub_path(sid, 'meta.json'))
+        if raw:
+            return json.loads(raw.decode())
+        if i < attempts - 1:
+            time.sleep(0.8)
+    return None
 
 
 def write_sub(sid, meta):
