@@ -187,7 +187,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=8"></script>
+<script src="config.js?v=9"></script>
 <script>
 const CFG = window.APPSOUQ || {name:"AppSouq", api:"", tagline:""};
 const API = (CFG.api || "").replace(/\/$/, "");
@@ -582,7 +582,15 @@ document.getElementById('q').addEventListener('input', ()=>{
 });
 route();
 </script>
-<script src="account.js?v=8"></script>
+<script src="account.js?v=9"></script>
 <script>if(window.ACCT) window.ACCT.ready().then(function(){ route(); });</script>
+<script>
+/* Keep the page itself fresh: see sw.js. Harmless where it is not supported. */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
 </body>
 </html>
