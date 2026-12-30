@@ -1,7 +1,25 @@
 {
- "updated_at": "2026-12-30T09:50:04Z",
+ "updated_at": "2026-12-30T09:54:53Z",
  "store": "AppSouq",
  "apps": [
+  {
+   "slug": "hebanadry-wallpapers",
+   "name": "خلفياتي",
+   "developer": "Heba Nadry",
+   "category": "Photos and wallpapers",
+   "description": "خلفياتي: خلفيات مختارة بعناية لموبايلك، بتحديث مستمر.\n\nالمجلدات: صور بدقة 4K، وكيوت، وفني، وديني، وطبيعة، وخلفيات متحركة بتشتغل فعلًا على الشاشة.\n\nتصفح الخلفيات، نزّل اللي يعجبك، وطبّقه بضغطة واحدة. الصور المجانية متاحة للجميع، وبعض الصور المميزة بتتفتح بكود خاص لكل صورة بـ ١٠ جنيهات.\n\nبدون إعلانات، وبدون تسجيل دخول.",
+   "version": "3.7",
+   "package": "com.hebanadry.wallpapers",
+   "size": 9096557,
+   "sha256": "eec8206f64913358950be3bb4bbd49da45da94c150cbd6714aeef41689f291bb",
+   "icon": "apps/hebanadry-wallpapers/icon.png",
+   "apk": "apps/hebanadry-wallpapers/app.apk",
+   "screenshots": [],
+   "permissions": [],
+   "published_at": "2026-12-30T09:54:53Z",
+   "submission_id": "0a95349580",
+   "owner_account_id": null
+  },
   {
    "slug": "appsouq-app-store",
    "name": "AppSouq — app store",
