@@ -545,7 +545,14 @@ def publish(meta):
     existing = None
     for a in apps['apps']:
         if a.get('package') and a.get('package') == last.get('package'):
-            existing = a
+            # Same package means "a new version of that app" only when it comes
+            # from the same account or carries the same name. Otherwise it is a
+            # different app that happens to reuse a package name, and it must not
+            # take over the existing listing.
+            same_owner = (not a.get('owner_account_id')) or (a.get('owner_account_id') == meta.get('owner_account_id'))
+            same_name = (a.get('name') or '').strip().lower() == (meta.get('app_name') or '').strip().lower()
+            if same_owner or same_name:
+                existing = a
             break
     if existing:
         slug = existing['slug']
@@ -590,6 +597,7 @@ def publish(meta):
         'permissions': (last.get('analysis') or {}).get('high_risk_permissions', []),
         'published_at': iso(),
         'submission_id': meta['id'],
+        'owner_account_id': meta.get('owner_account_id'),
     }
     if existing:
         apps['apps'] = [entry if a['slug'] == slug else a for a in apps['apps']]
