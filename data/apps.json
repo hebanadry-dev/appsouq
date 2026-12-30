@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T09:09:23Z",
+ "updated_at": "2026-12-30T09:39:03Z",
  "store": "AppSouq",
  "apps": [
   {
@@ -30,16 +30,16 @@
    "developer": "Heba Nadry",
    "category": "Games",
    "description": "لعبة كلمات عربية أونلاين لأربعة لاعبين. كل جولة حرف عشوائي و ثمانية تصنيفات، و أول واحد يوصل ١٠٠ نقطة بيكسب.",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "package": "eg.autobus.complete",
-   "size": 62730,
-   "sha256": "8cac6e7de76de1689ed82acca63f7236058b4f84369d1af593618b08cb7deec3",
+   "size": 755479,
+   "sha256": "c2e2528bf68c3beb1abd5fdd6a95481f2ca7699d02e1002ae68b964ae29cddf0",
    "icon": "apps/autobus-complete/icon.png",
    "apk": "apps/autobus-complete/app.apk",
    "screenshots": [],
    "permissions": [],
-   "published_at": "2026-12-30T08:28:45Z",
-   "submission_id": "8461403258"
+   "published_at": "2026-12-30T09:39:03Z",
+   "submission_id": "6cead50e53"
   }
  ]
 }
