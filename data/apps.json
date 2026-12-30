@@ -6,7 +6,7 @@
    "slug": "appsouq",
    "name": "AppSouq — متجر التطبيقات",
    "developer": "Heba Nadry",
-   "category": "أدوات",
+   "category": "Tools",
    "description": "تطبيق المتجر نفسه. تفتح منه المتجر، تتصفح التطبيقات، تنزّل أي تطبيق، و ترفع تطبيقك من جوه التطبيق: تختار ملف الـAPK و الأيقونة و صور الشاشة من موبايلك. كل تطبيق بيتراجع قبل ما يظهر.",
    "version": "1.0.1",
    "package": "com.hebanadry.appsouq",
