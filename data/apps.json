@@ -1,7 +1,29 @@
 {
- "updated_at": "2026-12-30T09:09:00Z",
+ "updated_at": "2026-12-30T09:09:23Z",
  "store": "AppSouq",
  "apps": [
+  {
+   "slug": "appsouq-app-store",
+   "name": "AppSouq — app store",
+   "developer": "Heba Nadry",
+   "category": "Tools",
+   "description": "The store itself. Browse apps, open any app page, download an APK, and submit your own app from inside the app: pick the APK, the icon and screenshots from your phone. Every app is reviewed before it appears.",
+   "version": "1.0.4",
+   "package": "com.hebanadry.appsouq",
+   "size": 660642,
+   "sha256": "835fcb8a86c0b3d02ed97c1969649d3aa412d9db29c1be77bc7e91a3cbaf5e70",
+   "icon": "apps/appsouq-app-store/icon.png",
+   "apk": "apps/appsouq-app-store/app.apk",
+   "screenshots": [],
+   "permissions": [
+    {
+     "name": "android.permission.WRITE_EXTERNAL_STORAGE",
+     "why": "writes shared storage"
+    }
+   ],
+   "published_at": "2026-12-30T09:09:23Z",
+   "submission_id": "a13093efd0"
+  },
   {
    "slug": "autobus-complete",
    "name": "أتوبيس كومبليت",
