@@ -1,1 +1,23 @@
-{"updated_at":"2026-12-30T08:00:00Z","store":"AppSouq","apps":[]}
+{
+ "updated_at": "2026-12-30T08:26:32Z",
+ "store": "AppSouq",
+ "apps": [
+  {
+   "slug": "app-8461403258",
+   "name": "أتوبيس كومبليت",
+   "developer": "Heba Nadry",
+   "category": "ألعاب",
+   "description": "لعبة كلمات عربية أونلاين لأربعة لاعبين. كل جولة حرف عشوائي و ثمانية تصنيفات، و أول واحد يوصل ١٠٠ نقطة بيكسب.",
+   "version": "1.0.0",
+   "package": "eg.autobus.complete",
+   "size": 62730,
+   "sha256": "8cac6e7de76de1689ed82acca63f7236058b4f84369d1af593618b08cb7deec3",
+   "icon": "apps/app-8461403258/icon.png",
+   "apk": "apps/app-8461403258/app.apk",
+   "screenshots": [],
+   "permissions": [],
+   "published_at": "2026-12-30T08:26:32Z",
+   "submission_id": "8461403258"
+  }
+ ]
+}
