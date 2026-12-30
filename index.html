@@ -169,7 +169,7 @@ let APPS = null, APPS_AT = 0, homeRender = null;
 document.getElementById('storeName').textContent = CFG.name;
 document.getElementById('footName').textContent = CFG.name;
 if (CFG.tagline) document.getElementById('tagline').textContent = CFG.tagline;
-document.getElementById('logo').textContent = (CFG.name || 'AS').slice(0,2).toUpperCase();
+document.getElementById('logo').textContent = ((CFG.name||'AS').match(/[A-Z]/g)||[]).join('').slice(0,2) || (CFG.name||'AS').slice(0,2).toUpperCase();
 document.title = CFG.name + ' — سوق التطبيقات';
 
 function toast(msg){
