@@ -365,6 +365,7 @@ def api_submit():
     except ValueError as exc:
         return jsonify({'ok': False, 'error': str(exc)}), 400
 
+    acc = current_account()
     sid = secrets.token_hex(5)
     dev_token = secrets.token_hex(12)
     revision = store_revision(sid, fields, apk_bytes, icon_bytes, shots, 1)
@@ -384,6 +385,7 @@ def api_submit():
         'revisions': [revision],
         'review_notes': [],
         'published': None,
+        'owner_account_id': acc['id'] if acc else None,
     }
     write_sub(sid, meta)
     _SUBMIT_HITS.setdefault(ip, []).append(now())
@@ -765,7 +767,6 @@ def auth_signup():
     salt, digest = hash_password(password)
     acc = {'id': secrets.token_hex(6), 'username': username, 'email': email,
            'salt': salt, 'hash': digest, 'created_at': iso()}
-    first_account = len(data['accounts']) == 0
     data['accounts'].append(acc)
     _save(ACCOUNTS_PATH, data)
 
@@ -776,7 +777,7 @@ def auth_signup():
             if meta.get('owner_account_id'):
                 continue
             same_email = (meta.get('developer_email') or '').lower() == email
-            if same_email or first_account:
+            if same_email:
                 meta['owner_account_id'] = acc['id']
                 write_sub(meta['id'], meta)
                 claimed.append(meta['id'])
@@ -900,6 +901,22 @@ def api_rate(slug):
                                 'stars': stars, 'updated_at': iso()})
     _save(RATINGS_PATH, data)
     return jsonify({'ok': True, 'rating': rating_summary(slug, data['ratings']), 'mine': stars})
+
+
+@app.route('/api/me/claim', methods=['POST'])
+def api_claim():
+    acc = current_account()
+    if not acc:
+        return jsonify({'ok': False, 'error': 'Sign in first'}), 401
+    body = json_body()
+    sid = (body.get('id') or '').strip()
+    token = (body.get('token') or '').strip()
+    meta = read_sub(sid) if sid else None
+    if not meta or not token or not hmac.compare_digest(token, meta.get('dev_token', '')):
+        return jsonify({'ok': False, 'error': 'That submission link is not valid'}), 404
+    meta['owner_account_id'] = acc['id']
+    write_sub(sid, meta)
+    return jsonify({'ok': True, 'app_name': meta.get('app_name')})
 
 
 @app.route('/api/me/submissions')
