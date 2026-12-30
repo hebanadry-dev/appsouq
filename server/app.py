@@ -851,15 +851,13 @@ def rating_summary(slug, ratings=None):
 
 @app.route('/api/stats')
 def api_stats():
-    stats = _stats()
+    # Public: ratings only. Download and visit numbers are the owner's business
+    # and never leave the admin console or her own dashboard.
     ratings = _ratings()['ratings']
     out = {}
     acc = current_account()
-    for slug in {k for k in stats.get('downloads', {})} | {r['app_slug'] for r in ratings}:
-        out[slug] = {
-            'downloads': int(stats.get('downloads', {}).get(slug, {}).get('total', 0)),
-            'rating': rating_summary(slug, ratings),
-        }
+    for slug in {r['app_slug'] for r in ratings}:
+        out[slug] = {'rating': rating_summary(slug, ratings)}
     mine = {}
     if acc:
         for r in ratings:
@@ -885,9 +883,71 @@ def api_download(slug):
         rec['total'] = int(rec.get('total', 0)) + 1
         rec['last'][who] = now()
         _save(STATS_PATH, stats)
-    return jsonify({'ok': True, 'counted': counted,
-                    'downloads': int(rec.get('total', 0)),
-                    'url': entry.get('apk')})
+    return jsonify({'ok': True, 'counted': counted, 'url': entry.get('apk')})
+
+
+VISITS_PATH = 'visits.json'
+
+
+def _visit_day(ts=None):
+    return time.strftime('%Y-%m-%d', time.gmtime(ts if ts is not None else now()))
+
+
+@app.route('/api/visit', methods=['POST'])
+def api_visit():
+    """One visit per browser session. Opening the store again in the same
+    session is the same visit, so a refresh never inflates the number."""
+    body = json_body()
+    sid = str(body.get('sid') or '')[:64]
+    if not sid:
+        return jsonify({'ok': False, 'error': 'no session id'}), 400
+    key = hashlib.sha256(sid.encode()).hexdigest()[:20]
+    data = _load(VISITS_PATH, {'total': 0, 'days': {}, 'seen': {}})
+    seen = data.setdefault('seen', {})
+    cutoff = now() - 7 * 86400
+    for k in [k for k, t in seen.items() if not isinstance(t, (int, float)) or t < cutoff]:
+        seen.pop(k, None)
+    if key in seen:
+        return jsonify({'ok': True, 'counted': False})
+    seen[key] = now()
+    data['total'] = int(data.get('total', 0)) + 1
+    day = _visit_day()
+    data.setdefault('days', {})[day] = int(data.get('days', {}).get(day, 0)) + 1
+    _save(VISITS_PATH, data)
+    return jsonify({'ok': True, 'counted': True})
+
+
+@app.route('/api/admin/numbers')
+def api_admin_numbers():
+    """Owner-only: visits and per-app downloads. Never public."""
+    if not admin_ok():
+        return jsonify({'ok': False, 'error': 'unauthorized'}), 401
+    visits = _load(VISITS_PATH, {'total': 0, 'days': {}})
+    days = visits.get('days', {}) or {}
+    today = _visit_day()
+    week = []
+    t = now()
+    for i in range(7):
+        week.append(_visit_day(t - i * 86400))
+    stats = _stats()
+    ratings = _ratings()['ratings']
+    apps = []
+    for a in read_apps().get('apps', []):
+        slug = a['slug']
+        apps.append({
+            'slug': slug,
+            'name': a.get('name'),
+            'downloads': int(stats.get('downloads', {}).get(slug, {}).get('total', 0)),
+            'rating': rating_summary(slug, ratings),
+        })
+    return jsonify({'ok': True,
+                    'visits': {
+                        'total': int(visits.get('total', 0)),
+                        'today': int(days.get(today, 0)),
+                        'last7': sum(int(days.get(d, 0)) for d in week),
+                        'by_day': {d: int(days[d]) for d in sorted(days)[-14:]},
+                    },
+                    'apps': apps})
 
 
 @app.route('/api/apps/<slug>/rate', methods=['POST'])

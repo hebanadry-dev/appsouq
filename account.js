@@ -74,22 +74,19 @@
     const s = (STATS||{})[a.slug];
     if(!s) return '';
     const r = s.rating || {};
-    const bits = [];
-    if(r.count) bits.push(`<span class="rate-mini">${stars(r.average,'star sm')} <b>${r.average.toFixed(1)}</b> <span class="muted">(${r.count})</span></span>`);
-    else bits.push('<span class="muted">No ratings yet</span>');
-    bits.push(`<span class="muted">${s.downloads || 0} downloads</span>`);
-    return `<div class="cardmeta">${bits.join(' · ')}</div>`;
+    /* Ratings only. Download numbers are the owner's, never a visitor's. */
+    if(!r.count) return '<div class="cardmeta"><span class="muted">No ratings yet</span></div>';
+    return `<div class="cardmeta"><span class="rate-mini">${stars(r.average,'star sm')} <b>${r.average.toFixed(1)}</b> <span class="muted">(${r.count})</span></span></div>`;
   }
 
   function detailBlock(a){
-    const s = (STATS||{})[a.slug] || {downloads:0, rating:{count:0,average:null}};
+    const s = (STATS||{})[a.slug] || {rating:{count:0,average:null}};
     const r = s.rating || {};
     const mine = MINE[a.slug];
     const starRow = [1,2,3,4,5].map(i =>
       `<button class="ratebtn ${mine && i<=mine ? 'on' : ''}" data-stars="${i}" aria-label="${i} stars">★</button>`).join('');
     return `
       <div class="statrow">
-        <div><b>${s.downloads || 0}</b><span>Downloads</span></div>
         <div><b>${r.count ? r.average.toFixed(1) : '—'}</b><span>Rating</span></div>
         <div><b>${r.count || 0}</b><span>Ratings</span></div>
       </div>
@@ -123,7 +120,6 @@
   async function download(a){
     try{
       const j = await api('/api/apps/' + encodeURIComponent(a.slug) + '/download', {method:'POST', body: '{}'});
-      if(STATS && STATS[a.slug]) STATS[a.slug].downloads = j.downloads;
       window.location.href = (window.__assetUrl ? window.__assetUrl(j.url || a.apk) : (j.url || a.apk));
     }catch(e){
       window.location.href = (window.__assetUrl ? window.__assetUrl(a.apk) : a.apk);
@@ -235,7 +231,20 @@
     };
   }
 
+  /* One visit per browser session: a refresh is the same visit. */
+  function visitPing(){
+    try{
+      let sid = sessionStorage.getItem('appsouq_sid');
+      if(!sid){
+        sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        sessionStorage.setItem('appsouq_sid', sid);
+      }
+      api('/api/visit', {method: 'POST', body: JSON.stringify({sid: sid}), timeout: 8000}).catch(function(){});
+    }catch(e){}
+  }
+
   async function init(){
+    visitPing();
     accountButton();                 // show "Sign in" before the API answers
     await loadMe();
     accountButton();

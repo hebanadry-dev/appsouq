@@ -57,6 +57,14 @@
   .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(12px);background:#000;color:#fff;
     padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:60;font-size:14px}
   .toast.show{opacity:1;transform:translateX(-50%)}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 14px}
+  .stats div{flex:1;min-width:130px;background:#171a2b;border:1px solid #2a2f47;border-radius:10px;padding:12px 14px}
+  .stats b{display:block;font-size:24px;line-height:1.1}
+  .stats span{font-size:12px;color:#9aa0bb}
+  table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+  table.tbl th,table.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid #2a2f47}
+  table.tbl th{font-size:12px;color:#9aa0bb;font-weight:600}
+  table.tbl td:not(:first-child),table.tbl th:not(:first-child){text-align:right}
 </style>
 </head>
 <body>
@@ -95,6 +103,7 @@ document.title = CFG.name + ' — review console';
 
 let TOKEN = localStorage.getItem('appsouq_admin') || '';
 let ITEMS = [];
+let NUMBERS = null;
 
 function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('show'),3000); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -114,12 +123,45 @@ async function login(pw){
   return true;
 }
 
+async function loadNumbers(){
+  try{
+    const r = await fetch(API+'/api/admin/numbers',{headers:authHeaders()});
+    if(r.ok){ NUMBERS = await r.json(); return; }
+  }catch(e){}
+  NUMBERS = null;
+}
+
+function numbersPanel(){
+  if(!NUMBERS) return '';
+  const v = NUMBERS.visits || {};
+  const rows = (NUMBERS.apps || []).map(a => `
+    <tr>
+      <td>${esc(a.name)}</td>
+      <td>${a.downloads || 0}</td>
+      <td>${a.rating && a.rating.count ? a.rating.average.toFixed(1) + ' (' + a.rating.count + ')' : '—'}</td>
+    </tr>`).join('');
+  return `<div class="panel">
+    <h3>Numbers <span class="muted" style="font-weight:400;font-size:12px">only you see these</span></h3>
+    <div class="stats">
+      <div><b>${v.total || 0}</b><span>visits, all time</span></div>
+      <div><b>${v.today || 0}</b><span>visits today</span></div>
+      <div><b>${v.last7 || 0}</b><span>visits, last 7 days</span></div>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>App</th><th>Downloads</th><th>Rating</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="3" class="muted">No apps yet</td></tr>'}</tbody>
+    </table>
+    <div class="muted" style="margin-top:10px;font-size:12px">A visit counts once per browser session, so a refresh is not a new visit.</div>
+  </div>`;
+}
+
 async function loadQueue(){
   app.innerHTML = '<div class="panel muted">Loading…</div>';
   const r = await fetch(API+'/api/admin/queue',{headers:authHeaders()});
   if(r.status===401){ TOKEN=''; localStorage.removeItem('appsouq_admin'); showLogin(); return; }
   const j = await r.json();
   ITEMS = j.items||[];
+  await loadNumbers();
   renderQueue();
 }
 
@@ -127,6 +169,7 @@ function renderQueue(){
   const pending = ITEMS.filter(i=>i.status==='pending');
   const others = ITEMS.filter(i=>i.status!=='pending');
   app.innerHTML = `
+    ${numbersPanel()}
     <div class="banner">
       <b>Before approving, look at:</b> package name, signature, permissions, embedded URLs, size and file list.
       A clean report here means "nothing obviously wrong in the file", not "this app is safe" — no static check can promise that.
