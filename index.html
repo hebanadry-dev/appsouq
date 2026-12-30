@@ -277,6 +277,7 @@ async function home(){
 }
 
 async function detail(slug){
+  if(window.ACCT && window.ACCT.ready){ try{ await window.ACCT.ready(); }catch(e){} }
   const data = await loadApps(false);
   const a = (data.apps||[]).find(x=>x.slug===slug);
   if(!a){ view.innerHTML = `<div class="empty"><h2>App not found</h2><p>It may have been removed from the store.</p><a class="btn" href="#/">Back to the store</a></div>`; return; }
@@ -339,7 +340,8 @@ function formFields(){
   `;
 }
 
-function submitPage(){
+async function submitPage(){
+  if(window.ACCT && window.ACCT.ready){ try{ await window.ACCT.ready(); }catch(e){} }
   const me = window.ACCT && window.ACCT.ME ? window.ACCT.ME() : null;
   if(window.ACCT && !me){
     view.innerHTML = `<div class="empty"><h2>Sign in to submit an app</h2>
@@ -458,6 +460,6 @@ document.getElementById('q').addEventListener('input', ()=>{
 route();
 </script>
 <script src="account.js"></script>
-<script>if(window.ACCT) window.ACCT.init();</script>
+<script>if(window.ACCT) window.ACCT.ready().then(function(){ route(); });</script>
 </body>
 </html>

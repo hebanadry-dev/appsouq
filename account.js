@@ -220,8 +220,11 @@
   async function init(){
     await loadMe();
     accountButton();
-    ensureStats();
+    await ensureStats();
+    return ME;
   }
+  let READY = null;
+  function ready(){ if(!READY) READY = init(); return READY; }
 
-  window.ACCT = {init, ensureStats, cardMeta, detailBlock, wireDetail, download, page, ME: ()=>ME, TOKEN: ()=>TOKEN};
+  window.ACCT = {init, ready, ensureStats, cardMeta, detailBlock, wireDetail, download, page, ME: ()=>ME, TOKEN: ()=>TOKEN};
 })();
