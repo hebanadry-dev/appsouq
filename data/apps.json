@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T09:54:53Z",
+ "updated_at": "2026-12-30T10:46:18Z",
  "store": "AppSouq",
  "apps": [
   {
@@ -26,10 +26,10 @@
    "developer": "Heba Nadry",
    "category": "Tools",
    "description": "AppSouq is the developer app store: browse reviewed apps, read ratings, see download counts, and submit your own APK from your phone. Every app is checked by hand before it goes live. Free in this first version.",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "package": "com.hebanadry.appsouq",
-   "size": 660642,
-   "sha256": "b46d2cdf8b06257c2f7f423511e7187769ae36dc0210c7736f7bce5c16b0b3c9",
+   "size": 664738,
+   "sha256": "1e4896f1f68c5faba5550efead5f5064038fb5960334425fc4d744edc8ea181a",
    "icon": "apps/appsouq-app-store/icon.png",
    "apk": "apps/appsouq-app-store/app.apk",
    "screenshots": [],
@@ -39,9 +39,9 @@
      "why": "writes shared storage"
     }
    ],
-   "published_at": "2026-12-30T09:50:04Z",
-   "submission_id": "4dfcb10237",
-   "owner_account_id": "a06b23477b67"
+   "published_at": "2026-12-30T10:46:18Z",
+   "submission_id": "25ee7afa74",
+   "owner_account_id": "c5a2ed897d18"
   },
   {
    "slug": "autobus-complete",
