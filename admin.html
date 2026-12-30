@@ -101,6 +101,8 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;'
 function bytes(n){ if(!n&&n!==0) return '—'; if(n<1024*1024) return Math.round(n/1024)+' KB'; return (n/1024/1024).toFixed(1)+' MB'; }
 function authHeaders(){ return {'Authorization':'Bearer '+TOKEN}; }
 function withT(url){ return url + (url.includes('?')?'&':'?') + 't=' + encodeURIComponent(TOKEN); }
+const CAT_LABELS = {Tools: 'Apps'};
+function catLabel(c){ return CAT_LABELS[c] || c || ''; }
 function chip(s){ const map={pending:'c-pending',approved:'c-approved',changes_requested:'c-changes_requested',rejected:'c-rejected',unpublished:'c-unpublished'};
   return `<span class="chip ${map[s]||'c-pending'}">${esc(s||'—')}</span>`; }
 
@@ -181,7 +183,7 @@ async function openSubmission(id){
         <h3>Submission</h3>
         <div class="kv"><span>Developer</span><span>${esc(s.developer_name)}</span></div>
         <div class="kv"><span>Email</span><span>${esc(s.developer_email)}</span></div>
-        <div class="kv"><span>Category</span><span>${esc(s.category)}</span></div>
+        <div class="kv"><span>Category</span><span>${esc(catLabel(s.category))}</span></div>
         <div class="kv"><span>Version</span><span>${esc(rev.version_name||s.version_name||'—')}</span></div>
         <div class="kv"><span>Package</span><span class="mono">${esc(an.package||s.package||'—')}</span></div>
         <div class="kv"><span>APK size</span><span>${bytes(rev.apk_size)}</span></div>

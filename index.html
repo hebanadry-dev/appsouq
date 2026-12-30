@@ -184,6 +184,8 @@ function bytes(n){
   if(n < 1024*1024) return Math.max(1,Math.round(n/1024)) + ' KB';
   return (n/1024/1024).toFixed(1) + ' MB';
 }
+const CAT_LABELS = {Tools: 'Apps'};
+function catLabel(c){ return CAT_LABELS[c] || c || ''; }
 function assetUrl(p){ return (CFG.assetBase || '') + String(p||'').replace(/^\//,''); }
 
 async function loadApps(force){
@@ -222,7 +224,7 @@ async function home(){
   const cats = ['All', ...Array.from(new Set(apps.map(a=>a.category).filter(Boolean)))];
   if(!cats.includes(currentTab)) currentTab = 'All';
   document.getElementById('tabs').innerHTML = cats.map(c=>
-    `<button class="${c===currentTab?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+    `<button class="${c===currentTab?'on':''}" data-cat="${esc(c)}">${esc(c==='All'?c:catLabel(c))}</button>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{currentTab=b.dataset.cat; renderGrid();});
   renderGrid();
   homeRender = renderGrid;
@@ -258,7 +260,7 @@ async function detail(slug){
       ${icon}
       <div>
         <h2>${esc(a.name)}</h2>
-        <p>${esc(a.developer||'')}${a.category? ' · '+esc(a.category):''}</p>
+        <p>${esc(a.developer||'')}${a.category? ' · '+esc(catLabel(a.category)):''}</p>
         <div class="meta" style="margin-top:6px"><span class="pill free">Free</span>${a.version?`<span class="pill">v${esc(a.version)}</span>`:''}</div>
       </div>
     </div>
@@ -266,7 +268,7 @@ async function detail(slug){
     <div class="statrow">
       <div><b>${esc(bytes(a.size)||'—')}</b><span>Size</span></div>
       <div><b>${esc(a.version||'—')}</b><span>Version</span></div>
-      <div><b>${esc(a.category||'—')}</b><span>Category</span></div>
+      <div><b>${esc(a.category? catLabel(a.category):'—')}</b><span>Category</span></div>
       <div><b>${a.published_at? esc(String(a.published_at).slice(0,10)) : '—'}</b><span>Published</span></div>
     </div>
     ${(a.screenshots||[]).length? `<h4 class="sect">Screenshots</h4><div class="shots">${a.screenshots.map(s=>`<img src="${assetUrl(s)}" alt="">`).join('')}</div>`:''}
@@ -286,7 +288,7 @@ function formFields(){
     <label class="f">App name<input type="text" name="app_name" required maxlength="60"></label>
     <label class="f">Category
       <select name="category">
-        <option>Games</option><option>Education</option><option>Tools</option><option>Photos and wallpapers</option>
+        <option>Games</option><option>Education</option><option value="Tools">Apps</option><option>Photos and wallpapers</option>
         <option>Religion</option><option>Health</option><option>Business</option><option>Entertainment</option><option>Other</option>
       </select>
     </label>
