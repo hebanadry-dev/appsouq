@@ -247,37 +247,37 @@ def parse_form(require_details=True):
         'developer_email': (request.form.get('developer_email') or '').strip(),
         'app_name': (request.form.get('app_name') or '').strip(),
         'description': (request.form.get('description') or '').strip(),
-        'category': (request.form.get('category') or 'أخرى').strip(),
+        'category': (request.form.get('category') or 'Other').strip(),
         'version_name': (request.form.get('version_name') or '').strip(),
         'dev_note': (request.form.get('dev_note') or '').strip(),
     }
     problems = []
     if require_details:
         if not (2 <= len(fields['developer_name']) <= 60):
-            problems.append('اسم المطور لازم يكون بين 2 و 60 حرف')
+            problems.append('Developer name must be 2 to 60 characters')
         if not re.match(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$', fields['developer_email']):
-            problems.append('الإيميل مش صحيح')
+            problems.append('That email address is not valid')
         if not (2 <= len(fields['app_name']) <= 60):
-            problems.append('اسم التطبيق لازم يكون بين 2 و 60 حرف')
+            problems.append('App name must be 2 to 60 characters')
         if not (20 <= len(fields['description']) <= 3000):
-            problems.append('الوصف لازم يكون بين 20 و 3000 حرف')
+            problems.append('Description must be 20 to 3000 characters')
     apk = request.files.get('apk')
     if not apk or not apk.filename:
-        problems.append('لازم ترفع ملف APK')
+        problems.append('An APK file is required')
         apk_bytes = None
     else:
         if not apk.filename.lower().endswith('.apk'):
-            problems.append('الملف لازم يكون بصيغة .apk')
-        apk_bytes = save_upload(apk, MAX_APK_MB, 'ملف التطبيق')
+            problems.append('The file must be a .apk')
+        apk_bytes = save_upload(apk, MAX_APK_MB, 'The APK')
     icon_bytes = None
     icon = request.files.get('icon')
     if icon and icon.filename:
-        icon_bytes = save_upload(icon, 4, 'الأيقونة')
+        icon_bytes = save_upload(icon, 4, 'The icon')
     shots = []
     for key in ('shot1', 'shot2', 'shot3', 'shot4'):
         f = request.files.get(key)
         if f and f.filename:
-            shots.append(save_upload(f, 6, 'صورة الشاشة'))
+            shots.append(save_upload(f, 6, 'A screenshot'))
     if problems:
         raise ValueError(' — '.join(problems))
     return fields, apk_bytes, icon_bytes, shots
@@ -351,7 +351,7 @@ def api_submit():
     ip = (request.headers.get('X-Forwarded-For', request.remote_addr or '') or '').split(',')[0].strip()
     hits = [t for t in _SUBMIT_HITS.get(ip, []) if now() - t < 3600]
     if len(hits) >= 6:
-        return jsonify({'ok': False, 'error': 'عدد كبير من المحاولات من نفس الجهاز. جرّب بعد شوية.'}), 429
+        return jsonify({'ok': False, 'error': 'Too many uploads from this device. Try again a bit later.'}), 429
     try:
         fields, apk_bytes, icon_bytes, shots = parse_form()
     except ValueError as exc:
@@ -382,7 +382,7 @@ def api_submit():
     status_url = '%s#/status?id=%s&t=%s' % (STORE_URL, sid, dev_token)
     return jsonify({'ok': True, 'id': sid, 'token': dev_token,
                     'status_url': status_url,
-                    'message': 'وصل طلبك و هو دلوقتي في المراجعة.'})
+                    'message': 'Got it — your app is in review now.'})
 
 
 @app.route('/api/status/<sid>')
@@ -416,7 +416,7 @@ def api_resubmit(sid):
     if not meta or not token or not hmac.compare_digest(token, meta.get('dev_token', '')):
         return jsonify({'ok': False, 'error': 'not found'}), 404
     if meta.get('status') == 'approved':
-        return jsonify({'ok': False, 'error': 'التطبيق منشور بالفعل. ابعت نسخة جديدة كطلب جديد.'}), 400
+        return jsonify({'ok': False, 'error': 'This app is already published. Send the new version as a new submission.'}), 400
     try:
         fields, apk_bytes, icon_bytes, shots = parse_form(require_details=False)
     except ValueError as exc:
@@ -432,7 +432,7 @@ def api_resubmit(sid):
     meta['version_name'] = revision.get('version_name') or meta.get('version_name')
     meta['package'] = revision.get('package') or meta.get('package')
     write_sub(sid, meta)
-    return jsonify({'ok': True, 'id': sid, 'message': 'وصلت النسخة الجديدة و هي في المراجعة.'})
+    return jsonify({'ok': True, 'id': sid, 'message': 'New version received — it is in review now.'})
 
 
 @app.route('/api/admin/login', methods=['POST'])
@@ -568,7 +568,7 @@ def publish(meta):
         'slug': slug,
         'name': meta['app_name'],
         'developer': meta['developer_name'],
-        'category': meta.get('category') or 'أخرى',
+        'category': meta.get('category') or 'Other',
         'description': meta['description'],
         'version': last.get('version_name') or '',
         'package': last.get('package') or '',
@@ -603,7 +603,7 @@ def admin_decision():
     if not meta:
         return jsonify({'ok': False, 'error': 'not found'}), 404
     if action in ('changes', 'reject') and not note:
-        return jsonify({'ok': False, 'error': 'اكتب ملاحظة للمطور الأول'}), 400
+        return jsonify({'ok': False, 'error': 'Write a note for the developer first'}), 400
 
     if action == 'approve':
         entry = publish(meta)
@@ -655,7 +655,7 @@ def admin_unpublish():
 @app.errorhandler(413)
 def too_large(_e):
     return jsonify({'ok': False,
-                    'error': 'الملف أكبر من المسموح (%d ميجا)' % MAX_APK_MB}), 413
+                    'error': 'The file is larger than the %d MB limit' % MAX_APK_MB}), 413
 
 
 if __name__ == '__main__':

@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AppSouq — سوق التطبيقات</title>
+<title>AppSouq — app store</title>
 <meta name="theme-color" content="#5b21b6">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%235b21b6'/><text x='32' y='44' font-size='30' text-anchor='middle' fill='white' font-family='sans-serif'>AS</text></svg>">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png"><rect width='64' height='64' rx='14' fill='%235b21b6'/><text x='32' y='44' font-size='30' text-anchor='middle' fill='white' font-family='sans-serif'>AS</text></svg>">
 <style>
   :root{
     --bg:#f6f5fb; --card:#fff; --ink:#171326; --muted:#6b6880;
@@ -29,9 +30,8 @@
   }
   .brand{display:flex;align-items:center;gap:12px}
   .logo{
-    width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.16);
-    display:grid;place-items:center;font-weight:700;letter-spacing:.5px;
-    border:1px solid rgba(255,255,255,.35);flex:0 0 auto;
+    width:46px;height:46px;border-radius:13px;flex:0 0 auto;display:block;
+    box-shadow:0 4px 14px rgba(0,0,0,.18);
   }
   .brand h1{font-size:22px;margin:0;font-weight:700;line-height:1.2}
   .brand p{margin:2px 0 0;font-size:12.5px;opacity:.85}
@@ -113,7 +113,7 @@
   .s-changes_requested{background:#eef2ff;color:#3730a3}
   .s-rejected{background:#fdeaea;color:#a12020}
   .notes{list-style:none;padding:0;margin:10px 0}
-  .notes li{background:#fff;border:1px solid var(--line);border-right:4px solid var(--brand2);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+  .notes li{background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand2);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}
   .notes li time{display:block;color:var(--muted);font-size:11.5px;margin-bottom:3px}
   .toast{
     position:fixed;inset-inline:16px;bottom:18px;background:#171326;color:#fff;
@@ -135,15 +135,15 @@
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <div class="logo" id="logo">AS</div>
+      <img class="logo" id="logo" src="icon-192.png" alt="AppSouq">
       <div>
         <h1 id="storeName">AppSouq</h1>
-        <p id="tagline">متجر تطبيقات المطورين</p>
+        <p id="tagline">The developer app store</p>
       </div>
     </div>
     <div class="search" id="searchBox">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="دوّر على تطبيق…" autocomplete="off">
+      <input id="q" type="search" placeholder="Search apps…" autocomplete="off">
     </div>
   </div>
 </header>
@@ -152,8 +152,8 @@
 
 <footer>
   <div id="footName">AppSouq</div>
-  <div style="margin-top:6px">كل تطبيق بيتراجع يدويًا قبل النشر · التطبيقات مجانية في النسخة الأولى</div>
-  <div style="margin-top:10px"><a href="#/submit">ارفع تطبيقك</a> · <a href="admin.html">دخول المراجع</a></div>
+  <div style="margin-top:6px">Every app is reviewed by hand before it goes live · All apps are free in this first version</div>
+  <div style="margin-top:10px"><a href="#/submit">Submit your app</a> · <a href="admin.html">Reviewer sign in</a></div>
 </footer>
 
 <div class="toast" id="toast"></div>
@@ -169,20 +169,20 @@ let APPS = null, APPS_AT = 0, homeRender = null;
 document.getElementById('storeName').textContent = CFG.name;
 document.getElementById('footName').textContent = CFG.name;
 if (CFG.tagline) document.getElementById('tagline').textContent = CFG.tagline;
-document.getElementById('logo').textContent = ((CFG.name||'AS').match(/[A-Z]/g)||[]).join('').slice(0,2) || (CFG.name||'AS').slice(0,2).toUpperCase();
-document.title = CFG.name + ' — سوق التطبيقات';
+
+document.title = CFG.name + ' — app store';
 
 function toast(msg){
   toastEl.textContent = msg; toastEl.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 3600);
+  clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 4200);
 }
 function esc(s){
   return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function bytes(n){
   if(!n && n!==0) return '';
-  if(n < 1024*1024) return Math.max(1,Math.round(n/1024)) + ' كيلو';
-  return (n/1024/1024).toFixed(1) + ' ميجا';
+  if(n < 1024*1024) return Math.max(1,Math.round(n/1024)) + ' KB';
+  return (n/1024/1024).toFixed(1) + ' MB';
 }
 function assetUrl(p){ return (CFG.assetBase || '') + String(p||'').replace(/^\//,''); }
 
@@ -207,20 +207,20 @@ function card(a){
     <h3>${esc(a.name)}</h3>
     <p class="dev">${esc(a.developer||'')}</p>
     <div class="meta">
-      <span class="pill free">مجاني</span>
+      <span class="pill free">Free</span>
       <span>${esc(bytes(a.size))}</span>
     </div>
   </a>`;
 }
 
-let currentTab = 'الكل';
+let currentTab = 'All';
 
 async function home(){
   view.innerHTML = `<nav class="tabs" id="tabs"></nav><div class="grid" id="grid"><div class="spin"></div></div>`;
   const data = await loadApps(false);
   const apps = data.apps || [];
-  const cats = ['الكل', ...Array.from(new Set(apps.map(a=>a.category).filter(Boolean)))];
-  if(!cats.includes(currentTab)) currentTab = 'الكل';
+  const cats = ['All', ...Array.from(new Set(apps.map(a=>a.category).filter(Boolean)))];
+  if(!cats.includes(currentTab)) currentTab = 'All';
   document.getElementById('tabs').innerHTML = cats.map(c=>
     `<button class="${c===currentTab?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{currentTab=b.dataset.cat; renderGrid();});
@@ -230,14 +230,14 @@ async function home(){
     document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.cat===currentTab));
     const q = (document.getElementById('q').value||'').trim().toLowerCase();
     let list = apps;
-    if(currentTab !== 'الكل') list = list.filter(a=>a.category===currentTab);
+    if(currentTab !== 'All') list = list.filter(a=>a.category===currentTab);
     if(q) list = list.filter(a=>(a.name+' '+a.developer+' '+(a.description||'')).toLowerCase().includes(q));
     const grid = document.getElementById('grid');
     if(!list.length){
       grid.outerHTML = `<div class="empty" id="grid">
-        <h2>${apps.length? 'مفيش تطبيق بالاسم ده' : 'المتجر لسه فاضي'}</h2>
-        <p>${apps.length? 'جرّب كلمة تانية.' : 'أول تطبيق بيتراجع قبل ما يظهر هنا.'}</p>
-        <a class="btn" href="#/submit" style="margin-top:12px">ارفع تطبيقك</a></div>`;
+        <h2>${apps.length? 'No app matches that' : 'The store is empty'}</h2>
+        <p>${apps.length? 'Try another word.' : 'The first app is on its way, after review.'}</p>
+        <a class="btn" href="#/submit" style="margin-top:12px">Submit your app</a></div>`;
       return;
     }
     grid.className = 'grid';
@@ -248,133 +248,133 @@ async function home(){
 async function detail(slug){
   const data = await loadApps(false);
   const a = (data.apps||[]).find(x=>x.slug===slug);
-  if(!a){ view.innerHTML = `<div class="empty"><h2>التطبيق مش موجود</h2><p>يمكن اتشال من المتجر.</p><a class="btn" href="#/">رجوع للمتجر</a></div>`; return; }
+  if(!a){ view.innerHTML = `<div class="empty"><h2>App not found</h2><p>It may have been removed from the store.</p><a class="btn" href="#/">Back to the store</a></div>`; return; }
   const icon = a.icon ? `<img src="${assetUrl(a.icon)}" alt="">` :
     `<div style="width:86px;height:86px;border-radius:20px;background:#efeafd;display:grid;place-items:center;font-size:30px;color:#8b7bd8">${esc((a.name||'?').slice(0,1))}</div>`;
   const perms = (a.permissions||[]).map(p=>`<span>${esc(p.name.replace('android.permission.',''))}</span>`).join('');
   view.innerHTML = `
-    <a class="back" href="#/">← كل التطبيقات</a>
+    <a class="back" href="#/">← All apps</a>
     <div class="detail-head">
       ${icon}
       <div>
         <h2>${esc(a.name)}</h2>
         <p>${esc(a.developer||'')}${a.category? ' · '+esc(a.category):''}</p>
-        <div class="meta" style="margin-top:6px"><span class="pill free">مجاني</span>${a.version?`<span class="pill">نسخة ${esc(a.version)}</span>`:''}</div>
+        <div class="meta" style="margin-top:6px"><span class="pill free">Free</span>${a.version?`<span class="pill">v${esc(a.version)}</span>`:''}</div>
       </div>
     </div>
-    <a class="btn install wide" href="${assetUrl(a.apk)}" download>تنزيل التطبيق (${esc(bytes(a.size))})</a>
+    <a class="btn install wide" href="${assetUrl(a.apk)}" download>Download (${esc(bytes(a.size))})</a>
     <div class="statrow">
-      <div><b>${esc(bytes(a.size)||'—')}</b><span>الحجم</span></div>
-      <div><b>${esc(a.version||'—')}</b><span>النسخة</span></div>
-      <div><b>${esc(a.category||'—')}</b><span>التصنيف</span></div>
-      <div><b>${a.published_at? esc(String(a.published_at).slice(0,10)) : '—'}</b><span>تاريخ النشر</span></div>
+      <div><b>${esc(bytes(a.size)||'—')}</b><span>Size</span></div>
+      <div><b>${esc(a.version||'—')}</b><span>Version</span></div>
+      <div><b>${esc(a.category||'—')}</b><span>Category</span></div>
+      <div><b>${a.published_at? esc(String(a.published_at).slice(0,10)) : '—'}</b><span>Published</span></div>
     </div>
-    ${(a.screenshots||[]).length? `<h4 class="sect">صور من التطبيق</h4><div class="shots">${a.screenshots.map(s=>`<img src="${assetUrl(s)}" alt="">`).join('')}</div>`:''}
-    <h4 class="sect">عن التطبيق</h4>
+    ${(a.screenshots||[]).length? `<h4 class="sect">Screenshots</h4><div class="shots">${a.screenshots.map(s=>`<img src="${assetUrl(s)}" alt="">`).join('')}</div>`:''}
+    <h4 class="sect">About this app</h4>
     <div class="body-text">${esc(a.description||'')}</div>
-    ${perms? `<h4 class="sect">صلاحيات جديرة بالملاحظة</h4><div class="perm">${perms}</div>`:''}
+    ${perms? `<h4 class="sect">Permissions worth a look</h4><div class="perm">${perms}</div>`:''}
     <div class="note" style="margin:18px 0 40px">
-      <b>قبل التنزيل:</b> الملف APK مش من جوجل بلاي، فلازم تسمح لجهازك بتثبيت التطبيقات من مصدر غير معروف.
-      ${a.sha256? `<br><span style="font-size:11.5px;word-break:break-all">بصمة الملف (SHA-256): ${esc(a.sha256)}</span>`:''}
+      <b>Before you install:</b> this APK does not come from Google Play, so your phone will ask you to allow installing apps from an unknown source.
+      ${a.sha256? `<br><span style="font-size:11.5px;word-break:break-all">SHA-256: ${esc(a.sha256)}</span>`:''}
     </div>`;
 }
 
 function formFields(){
   return `
-    <label class="f">اسمك كمطور<input type="text" name="developer_name" required maxlength="60" placeholder="مثال: أحمد محمود"></label>
-    <label class="f">إيميلك<small>بنستخدمه للتواصل معاك بس</small><input type="email" name="developer_email" required placeholder="you@example.com"></label>
-    <label class="f">اسم التطبيق<input type="text" name="app_name" required maxlength="60"></label>
-    <label class="f">التصنيف
+    <label class="f">Your name as a developer<input type="text" name="developer_name" required maxlength="60" placeholder="e.g. Ahmed Mahmoud"></label>
+    <label class="f">Your email<small>Only used to contact you about this app</small><input type="email" name="developer_email" required placeholder="you@example.com"></label>
+    <label class="f">App name<input type="text" name="app_name" required maxlength="60"></label>
+    <label class="f">Category
       <select name="category">
-        <option>ألعاب</option><option>تعليم</option><option>أدوات</option><option>صور وخلفيات</option>
-        <option>دين</option><option>صحة</option><option>أعمال</option><option>ترفيه</option><option>أخرى</option>
+        <option>Games</option><option>Education</option><option>Tools</option><option>Photos and wallpapers</option>
+        <option>Religion</option><option>Health</option><option>Business</option><option>Entertainment</option><option>Other</option>
       </select>
     </label>
-    <label class="f">الوصف<small>20 حرف على الأقل — اكتب التطبيق بيعمل إيه</small><textarea name="description" required minlength="20" maxlength="3000"></textarea></label>
-    <label class="f">رقم النسخة<small>اختياري، مثال 1.0.0</small><input type="text" name="version_name" maxlength="20"></label>
-    <label class="f">ملف التطبيق (APK)<small>أقصى حجم 60 ميجا</small><input type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required></label>
-    <label class="f">أيقونة التطبيق<small>صورة مربعة PNG أو JPG</small><input type="file" name="icon" accept="image/*"></label>
-    <label class="f">صور من التطبيق<small>حتى 4 صور</small>
+    <label class="f">Description<small>At least 20 characters — what does the app do?</small><textarea name="description" required minlength="20" maxlength="3000"></textarea></label>
+    <label class="f">Version<small>Optional, e.g. 1.0.0</small><input type="text" name="version_name" maxlength="20"></label>
+    <label class="f">App file (APK)<small>60 MB maximum</small><input type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required></label>
+    <label class="f">App icon<small>Square PNG or JPG</small><input type="file" name="icon" accept="image/*"></label>
+    <label class="f">Screenshots<small>Up to 4 images</small>
       <input type="file" name="shot1" accept="image/*">
       <input type="file" name="shot2" accept="image/*">
       <input type="file" name="shot3" accept="image/*">
       <input type="file" name="shot4" accept="image/*">
     </label>
-    <label class="f">ملاحظة للمراجع<small>اختياري</small><textarea name="dev_note" maxlength="600" style="min-height:70px"></textarea></label>
+    <label class="f">Note for the reviewer<small>Optional</small><textarea name="dev_note" maxlength="600" style="min-height:70px"></textarea></label>
   `;
 }
 
 function submitPage(){
   view.innerHTML = `
-    <a class="back" href="#/">← المتجر</a>
-    <h2 style="margin:14px 0 4px">ارفع تطبيقك</h2>
-    <p style="color:#6b6880;margin:0 0 6px;font-size:14px">الرفع مجاني. كل تطبيق بيتشاف قبل النشر، و لو فيه ملاحظات هتوصلك على صفحة المتابعة.</p>
+    <a class="back" href="#/">← Store</a>
+    <h2 style="margin:14px 0 4px">Submit your app</h2>
+    <p style="color:#6b6880;margin:0 0 6px;font-size:14px">Submitting is free. Every app is checked before it goes live, and any review notes reach you on your follow-up page.</p>
     <form class="stack" id="subForm">${formFields()}
-      <button class="btn wide" type="submit" id="subBtn">ابعت للمراجعة</button>
+      <button class="btn wide" type="submit" id="subBtn">Send for review</button>
     </form>`;
   const form = document.getElementById('subForm');
   form.onsubmit = async (e)=>{
     e.preventDefault();
     const btn = document.getElementById('subBtn');
-    btn.disabled = true; btn.textContent = 'بيترفع… (ممكن ياخد دقيقة)';
+    btn.disabled = true; btn.textContent = 'Uploading… (this can take a minute)';
     try{
       const fd = new FormData(form);
       const r = await fetch(API + '/api/submit', {method:'POST', body:fd});
       const j = await r.json().catch(()=>({}));
-      if(!r.ok || !j.ok) throw new Error(j.error || 'حصلت مشكلة في الرفع');
+      if(!r.ok || !j.ok) throw new Error(j.error || 'Something went wrong during the upload');
       const link = j.status_url || (location.origin + location.pathname + '#/status?id=' + j.id + '&t=' + j.token);
       view.innerHTML = `<div class="card-box" style="margin-top:24px">
-        <h2 style="margin:0 0 6px">وصلنا طلبك ✅</h2>
-        <p style="margin:0 0 12px">رقم الطلب <b>${esc(j.id)}</b> — التطبيق دلوقتي في المراجعة.</p>
-        <p style="margin:0 0 6px;font-size:14px;color:#6b6880">احفظ اللينك ده، منه تشوف حالة الطلب و ملاحظات المراجع و ترفع نسخة معدّلة:</p>
+        <h2 style="margin:0 0 6px">We got it ✅</h2>
+        <p style="margin:0 0 12px">Submission <b>${esc(j.id)}</b> — your app is in review now.</p>
+        <p style="margin:0 0 6px;font-size:14px;color:#6b6880">Save this link: it shows the status, the reviewer's notes, and lets you upload a fixed version.</p>
         <div style="word-break:break-all;background:#f6f5fb;border-radius:10px;padding:10px;font-size:13px">${esc(link)}</div>
         <div class="row" style="margin-top:14px">
-          <a class="btn" href="${esc(link)}">صفحة المتابعة</a>
-          <a class="btn ghost" href="#/">رجوع للمتجر</a>
+          <a class="btn" href="${esc(link)}">Open my follow-up page</a>
+          <a class="btn ghost" href="#/">Back to the store</a>
         </div></div>`;
     }catch(err){
       toast(err.message);
-      btn.disabled = false; btn.textContent = 'ابعت للمراجعة';
+      btn.disabled = false; btn.textContent = 'Send for review';
     }
   };
 }
 
 function statusChip(s){
-  const map = {pending:['قيد المراجعة','s-pending'], approved:['منشور','s-approved'],
-    changes_requested:['محتاج تعديل','s-changes_requested'], rejected:['مرفوض','s-rejected'],
-    unpublished:['اتشال من المتجر','s-rejected']};
+  const map = {pending:['In review','s-pending'], approved:['Published','s-approved'],
+    changes_requested:['Changes requested','s-changes_requested'], rejected:['Rejected','s-rejected'],
+    unpublished:['Removed from the store','s-rejected']};
   const [label, cls] = map[s] || [s||'—','s-pending'];
   return `<span class="status-chip ${cls}">${label}</span>`;
 }
 
 async function statusPage(params){
   const id = params.get('id'), t = params.get('t');
-  if(!id || !t){ view.innerHTML = `<div class="empty"><h2>لينك غير مكتمل</h2><p>افتح اللينك اللي وصلك بعد الرفع.</p></div>`; return; }
+  if(!id || !t){ view.innerHTML = `<div class="empty"><h2>This link is incomplete</h2><p>Open the link you were given after submitting.</p></div>`; return; }
   view.innerHTML = `<div class="spin"></div>`;
   try{
     const r = await fetch(`${API}/api/status/${encodeURIComponent(id)}?t=${encodeURIComponent(t)}`);
     const j = await r.json();
-    if(!r.ok || !j.ok) throw new Error('الطلب مش موجود');
+    if(!r.ok || !j.ok) throw new Error('Submission not found');
     const notes = (j.notes||[]).filter(n=>n.text);
     view.innerHTML = `
-      <a class="back" href="#/">← المتجر</a>
+      <a class="back" href="#/">← Store</a>
       <div class="card-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
           <h2 style="margin:0;font-size:19px">${esc(j.app_name)}</h2>${statusChip(j.status)}
         </div>
-        <div class="kv" style="margin-top:10px"><span>رقم الطلب</span><span>${esc(j.id)}</span></div>
-        <div class="kv"><span>آخر تحديث</span><span>${esc(String(j.updated_at||j.created_at).replace('T',' ').slice(0,16))}</span></div>
-        ${j.published_url? `<div class="kv"><span>صفحة التطبيق</span><span><a href="${esc(j.published_url)}">افتح</a></span></div>`:''}
+        <div class="kv" style="margin-top:10px"><span>Submission</span><span>${esc(j.id)}</span></div>
+        <div class="kv"><span>Last update</span><span>${esc(String(j.updated_at||j.created_at).replace('T',' ').slice(0,16))}</span></div>
+        ${j.published_url? `<div class="kv"><span>App page</span><span><a href="${esc(j.published_url)}">Open</a></span></div>`:''}
       </div>
-      ${notes.length? `<h4 class="sect">ملاحظات المراجع</h4><ul class="notes">${notes.map(n=>`<li><time>${esc(String(n.at).replace('T',' ').slice(0,16))}</time>${esc(n.text)}</li>`).join('')}</ul>`:''}
-      ${(j.revisions||[]).length? `<h4 class="sect">النسخ المرفوعة</h4><div class="card-box">${j.revisions.map(v=>`<div class="kv"><span>نسخة ${v.n} · ${esc(v.version_name||'—')}</span><span>${esc(bytes(v.apk_size))}</span></div>`).join('')}</div>`:''}
+      ${notes.length? `<h4 class="sect">Reviewer notes</h4><ul class="notes">${notes.map(n=>`<li><time>${esc(String(n.at).replace('T',' ').slice(0,16))}</time>${esc(n.text)}</li>`).join('')}</ul>`:''}
+      ${(j.revisions||[]).length? `<h4 class="sect">Uploaded versions</h4><div class="card-box">${j.revisions.map(v=>`<div class="kv"><span>Version ${v.n} · ${esc(v.version_name||'—')}</span><span>${esc(bytes(v.apk_size))}</span></div>`).join('')}</div>`:''}
       ${j.status!=='approved'? `
-        <h4 class="sect">ارفع نسخة معدّلة</h4>
+        <h4 class="sect">Upload a fixed version</h4>
         <form class="stack" id="resubForm">
-          <label class="f">ملف APK الجديد<input type="file" name="apk" accept=".apk" required></label>
-          <label class="f">رقم النسخة<input type="text" name="version_name" maxlength="20"></label>
-          <label class="f">إيه اللي اتعدّل؟<textarea name="dev_note" maxlength="600" style="min-height:80px"></textarea></label>
-          <button class="btn wide" type="submit">ابعت النسخة الجديدة</button>
+          <label class="f">New APK<input type="file" name="apk" accept=".apk" required></label>
+          <label class="f">Version<input type="text" name="version_name" maxlength="20"></label>
+          <label class="f">What did you change?<textarea name="dev_note" maxlength="600" style="min-height:80px"></textarea></label>
+          <button class="btn wide" type="submit">Send the new version</button>
         </form>` : ''}
       <div style="height:30px"></div>`;
     const rf = document.getElementById('resubForm');
@@ -384,13 +384,13 @@ async function statusPage(params){
       try{
         const rr = await fetch(`${API}/api/status/${encodeURIComponent(id)}/resubmit?t=${encodeURIComponent(t)}`, {method:'POST', body:fd});
         const jj = await rr.json();
-        if(!rr.ok || !jj.ok) throw new Error(jj.error || 'فشل الرفع');
-        toast('وصلت النسخة الجديدة');
+        if(!rr.ok || !jj.ok) throw new Error(jj.error || 'Upload failed');
+        toast('New version received');
         statusPage(params);
       }catch(err){ toast(err.message); }
     };
   }catch(err){
-    view.innerHTML = `<div class="empty"><h2>مش لاقيين الطلب</h2><p>${esc(err.message)}</p><a class="btn" href="#/">المتجر</a></div>`;
+    view.innerHTML = `<div class="empty"><h2>We could not find that submission</h2><p>${esc(err.message)}</p><a class="btn" href="#/">Store</a></div>`;
   }
 }
 
