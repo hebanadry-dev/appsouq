@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T09:43:50Z",
+ "updated_at": "2026-12-30T09:46:01Z",
  "store": "AppSouq",
  "apps": [
   {
@@ -26,20 +26,20 @@
   },
   {
    "slug": "autobus-complete",
-   "name": "أتوبيس كومبليت",
-   "developer": "Heba Nadry",
-   "category": "Games",
-   "description": "لعبة كلمات عربية أونلاين لأربعة لاعبين. كل جولة حرف عشوائي و ثمانية تصنيفات، و أول واحد يوصل ١٠٠ نقطة بيكسب.",
-   "version": "1.0.1",
+   "name": "Counter Test",
+   "developer": "Test One",
+   "category": "Apps",
+   "description": "A small app used to prove that download counts and ratings work end to end in the store.",
+   "version": "1.0.0",
    "package": "eg.autobus.complete",
-   "size": 755479,
-   "sha256": "c2e2528bf68c3beb1abd5fdd6a95481f2ca7699d02e1002ae68b964ae29cddf0",
+   "size": 62730,
+   "sha256": "8cac6e7de76de1689ed82acca63f7236058b4f84369d1af593618b08cb7deec3",
    "icon": "apps/autobus-complete/icon.png",
    "apk": "apps/autobus-complete/app.apk",
    "screenshots": [],
    "permissions": [],
-   "published_at": "2026-12-30T09:43:50Z",
-   "submission_id": "6cead50e53"
+   "published_at": "2026-12-30T09:46:01Z",
+   "submission_id": "3f8a923c9e"
   }
  ]
 }
