@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AppSouq — سوق التطبيقات</title>
+<meta name="theme-color" content="#5b21b6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%235b21b6'/><text x='32' y='44' font-size='30' text-anchor='middle' fill='white' font-family='sans-serif'>AS</text></svg>">
+<style>
+  :root{
+    --bg:#f6f5fb; --card:#fff; --ink:#171326; --muted:#6b6880;
+    --brand:#5b21b6; --brand2:#7c3aed; --accent:#f59e0b;
+    --line:#e7e4f2; --ok:#0f9d58; --warn:#d97706; --bad:#dc2626;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
+    font-size:16px; line-height:1.6; -webkit-text-size-adjust:100%;
+  }
+  a{color:var(--brand);text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 16px}
+  header.top{
+    background:linear-gradient(135deg,#4c1d95,#7c3aed 60%,#a78bfa);
+    color:#fff;padding:18px 0 22px;border-radius:0 0 26px 26px;
+    box-shadow:0 10px 30px rgba(91,33,182,.18);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.16);
+    display:grid;place-items:center;font-weight:700;letter-spacing:.5px;
+    border:1px solid rgba(255,255,255,.35);flex:0 0 auto;
+  }
+  .brand h1{font-size:22px;margin:0;font-weight:700;line-height:1.2}
+  .brand p{margin:2px 0 0;font-size:12.5px;opacity:.85}
+  .search{
+    margin-top:14px;display:flex;align-items:center;gap:8px;background:#fff;
+    border-radius:14px;padding:10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.12)
+  }
+  .search input{border:0;outline:0;flex:1;font-size:15px;background:transparent;color:#171326}
+  .search svg{flex:0 0 auto;opacity:.5}
+  nav.tabs{display:flex;gap:8px;margin:16px 0 6px;overflow:auto;padding-bottom:4px}
+  nav.tabs button{
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;cursor:pointer;
+    font-family:inherit;
+  }
+  nav.tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 40px}
+  @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px;display:flex;flex-direction:column;gap:8px;cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .card:active{transform:scale(.985)}
+  .card:hover{box-shadow:0 8px 22px rgba(23,19,38,.08)}
+  .icon{width:100%;aspect-ratio:1/1;border-radius:14px;object-fit:cover;background:#efeafd;display:block}
+  .card h3{font-size:15px;margin:0;font-weight:700;line-height:1.35;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .dev{font-size:12.5px;color:var(--muted);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meta{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .pill{background:#f1edfd;color:#5b21b6;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600}
+  .pill.free{background:#e8f7ef;color:#0f7a46}
+  .empty{
+    background:#fff;border:1px dashed var(--line);border-radius:var(--radius);
+    padding:34px 20px;text-align:center;color:var(--muted);margin:18px 0 40px
+  }
+  .empty h2{margin:0 0 6px;color:var(--ink);font-size:18px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--brand);color:#fff;border:0;border-radius:12px;
+    padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;
+    text-decoration:none;
+  }
+  .btn.wide{width:100%}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+  .btn[disabled]{opacity:.55;cursor:default}
+  .btn.install{background:#0f9d58}
+  .detail-head{display:flex;gap:14px;align-items:center;margin:18px 0 10px}
+  .detail-head img{width:86px;height:86px;border-radius:20px;object-fit:cover;background:#efeafd}
+  .detail-head h2{margin:0;font-size:21px;line-height:1.3}
+  .detail-head p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+  .statrow{display:flex;gap:18px;margin:14px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}
+  .statrow div{flex:1}
+  .statrow b{display:block;font-size:15px}
+  .statrow span{font-size:11.5px;color:var(--muted)}
+  .shots{display:flex;gap:10px;overflow-x:auto;padding:6px 0 14px}
+  .shots img{height:300px;border-radius:14px;border:1px solid var(--line);background:#fff}
+  h4.sect{font-size:15px;margin:20px 0 8px}
+  .body-text{white-space:pre-wrap;color:#2c2840;font-size:15px}
+  .note{background:#fff8e6;border:1px solid #fde8b0;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#7a5300}
+  .perm{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .perm span{background:#fdeaea;color:#a12020;border-radius:8px;padding:3px 9px;font-size:12px}
+  form.stack{display:flex;flex-direction:column;gap:14px;margin:16px 0 40px}
+  label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+  label.f small{font-weight:400;color:var(--muted);font-size:12px}
+  input[type=text],input[type=email],textarea,select{
+    border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:15px;
+    font-family:inherit;background:#fff;color:var(--ink);width:100%
+  }
+  textarea{min-height:120px;resize:vertical}
+  input[type=file]{
+    border:1px dashed #c9c2e6;border-radius:12px;padding:12px;background:#fbfaff;font-size:13.5px;width:100%
+  }
+  .card-box{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0}
+  .status-chip{display:inline-block;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700}
+  .s-pending{background:#fff4e0;color:#9a5b00}
+  .s-approved{background:#e6f7ee;color:#0b7a45}
+  .s-changes_requested{background:#eef2ff;color:#3730a3}
+  .s-rejected{background:#fdeaea;color:#a12020}
+  .notes{list-style:none;padding:0;margin:10px 0}
+  .notes li{background:#fff;border:1px solid var(--line);border-right:4px solid var(--brand2);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+  .notes li time{display:block;color:var(--muted);font-size:11.5px;margin-bottom:3px}
+  .toast{
+    position:fixed;inset-inline:16px;bottom:18px;background:#171326;color:#fff;
+    padding:12px 16px;border-radius:12px;font-size:14px;opacity:0;transform:translateY(10px);
+    transition:.2s;pointer-events:none;z-index:50;max-width:640px;margin:0 auto
+  }
+  .toast.show{opacity:1;transform:none}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;padding:24px 16px 40px}
+  .spin{width:26px;height:26px;border:3px solid #e3def5;border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite;margin:26px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .back{display:inline-block;margin-top:14px;font-size:14px}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .kv:last-child{border-bottom:0}
+  .kv span:first-child{color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" id="logo">AS</div>
+      <div>
+        <h1 id="storeName">AppSouq</h1>
+        <p id="tagline">متجر تطبيقات المطورين</p>
+      </div>
+    </div>
+    <div class="search" id="searchBox">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="دوّر على تطبيق…" autocomplete="off">
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="view"><div class="spin"></div></main>
+
+<footer>
+  <div id="footName">AppSouq</div>
+  <div style="margin-top:6px">كل تطبيق بيتراجع يدويًا قبل النشر · التطبيقات مجانية في النسخة الأولى</div>
+  <div style="margin-top:10px"><a href="#/submit">ارفع تطبيقك</a> · <a href="admin.html">دخول المراجع</a></div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+const CFG = window.APPSOUQ || {name:"AppSouq", api:"", tagline:""};
+const API = (CFG.api || "").replace(/\/$/, "");
+const view = document.getElementById('view');
+const toastEl = document.getElementById('toast');
+let APPS = null, APPS_AT = 0, homeRender = null;
+
+document.getElementById('storeName').textContent = CFG.name;
+document.getElementById('footName').textContent = CFG.name;
+if (CFG.tagline) document.getElementById('tagline').textContent = CFG.tagline;
+document.getElementById('logo').textContent = (CFG.name || 'AS').slice(0,2).toUpperCase();
+document.title = CFG.name + ' — سوق التطبيقات';
+
+function toast(msg){
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 3600);
+}
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function bytes(n){
+  if(!n && n!==0) return '';
+  if(n < 1024*1024) return Math.max(1,Math.round(n/1024)) + ' كيلو';
+  return (n/1024/1024).toFixed(1) + ' ميجا';
+}
+function assetUrl(p){ return (CFG.assetBase || '') + String(p||'').replace(/^\//,''); }
+
+async function loadApps(force){
+  if(APPS && !force && Date.now()-APPS_AT < 60000) return APPS;
+  try{
+    const r = await fetch('data/apps.json?v=' + Date.now(), {cache:'no-store'});
+    if(r.ok){ APPS = await r.json(); APPS_AT = Date.now(); return APPS; }
+  }catch(e){}
+  try{
+    const r = await fetch(API + '/api/apps');
+    if(r.ok){ APPS = await r.json(); APPS_AT = Date.now(); return APPS; }
+  }catch(e){}
+  APPS = {apps:[]}; APPS_AT = Date.now(); return APPS;
+}
+
+function card(a){
+  const icon = a.icon ? `<img class="icon" src="${assetUrl(a.icon)}" alt="">` :
+    `<div class="icon" style="display:grid;place-items:center;font-size:26px;color:#8b7bd8">${esc((a.name||'?').slice(0,1))}</div>`;
+  return `<a class="card" href="#/app/${encodeURIComponent(a.slug)}">
+    ${icon}
+    <h3>${esc(a.name)}</h3>
+    <p class="dev">${esc(a.developer||'')}</p>
+    <div class="meta">
+      <span class="pill free">مجاني</span>
+      <span>${esc(bytes(a.size))}</span>
+    </div>
+  </a>`;
+}
+
+let currentTab = 'الكل';
+
+async function home(){
+  view.innerHTML = `<nav class="tabs" id="tabs"></nav><div class="grid" id="grid"><div class="spin"></div></div>`;
+  const data = await loadApps(false);
+  const apps = data.apps || [];
+  const cats = ['الكل', ...Array.from(new Set(apps.map(a=>a.category).filter(Boolean)))];
+  if(!cats.includes(currentTab)) currentTab = 'الكل';
+  document.getElementById('tabs').innerHTML = cats.map(c=>
+    `<button class="${c===currentTab?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{currentTab=b.dataset.cat; renderGrid();});
+  renderGrid();
+  homeRender = renderGrid;
+  function renderGrid(){
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.cat===currentTab));
+    const q = (document.getElementById('q').value||'').trim().toLowerCase();
+    let list = apps;
+    if(currentTab !== 'الكل') list = list.filter(a=>a.category===currentTab);
+    if(q) list = list.filter(a=>(a.name+' '+a.developer+' '+(a.description||'')).toLowerCase().includes(q));
+    const grid = document.getElementById('grid');
+    if(!list.length){
+      grid.outerHTML = `<div class="empty" id="grid">
+        <h2>${apps.length? 'مفيش تطبيق بالاسم ده' : 'المتجر لسه فاضي'}</h2>
+        <p>${apps.length? 'جرّب كلمة تانية.' : 'أول تطبيق بيتراجع قبل ما يظهر هنا.'}</p>
+        <a class="btn" href="#/submit" style="margin-top:12px">ارفع تطبيقك</a></div>`;
+      return;
+    }
+    grid.className = 'grid';
+    grid.innerHTML = list.map(card).join('');
+  }
+}
+
+async function detail(slug){
+  const data = await loadApps(false);
+  const a = (data.apps||[]).find(x=>x.slug===slug);
+  if(!a){ view.innerHTML = `<div class="empty"><h2>التطبيق مش موجود</h2><p>يمكن اتشال من المتجر.</p><a class="btn" href="#/">رجوع للمتجر</a></div>`; return; }
+  const icon = a.icon ? `<img src="${assetUrl(a.icon)}" alt="">` :
+    `<div style="width:86px;height:86px;border-radius:20px;background:#efeafd;display:grid;place-items:center;font-size:30px;color:#8b7bd8">${esc((a.name||'?').slice(0,1))}</div>`;
+  const perms = (a.permissions||[]).map(p=>`<span>${esc(p.name.replace('android.permission.',''))}</span>`).join('');
+  view.innerHTML = `
+    <a class="back" href="#/">← كل التطبيقات</a>
+    <div class="detail-head">
+      ${icon}
+      <div>
+        <h2>${esc(a.name)}</h2>
+        <p>${esc(a.developer||'')}${a.category? ' · '+esc(a.category):''}</p>
+        <div class="meta" style="margin-top:6px"><span class="pill free">مجاني</span>${a.version?`<span class="pill">نسخة ${esc(a.version)}</span>`:''}</div>
+      </div>
+    </div>
+    <a class="btn install wide" href="${assetUrl(a.apk)}" download>تنزيل التطبيق (${esc(bytes(a.size))})</a>
+    <div class="statrow">
+      <div><b>${esc(bytes(a.size)||'—')}</b><span>الحجم</span></div>
+      <div><b>${esc(a.version||'—')}</b><span>النسخة</span></div>
+      <div><b>${esc(a.category||'—')}</b><span>التصنيف</span></div>
+      <div><b>${a.published_at? esc(String(a.published_at).slice(0,10)) : '—'}</b><span>تاريخ النشر</span></div>
+    </div>
+    ${(a.screenshots||[]).length? `<h4 class="sect">صور من التطبيق</h4><div class="shots">${a.screenshots.map(s=>`<img src="${assetUrl(s)}" alt="">`).join('')}</div>`:''}
+    <h4 class="sect">عن التطبيق</h4>
+    <div class="body-text">${esc(a.description||'')}</div>
+    ${perms? `<h4 class="sect">صلاحيات جديرة بالملاحظة</h4><div class="perm">${perms}</div>`:''}
+    <div class="note" style="margin:18px 0 40px">
+      <b>قبل التنزيل:</b> الملف APK مش من جوجل بلاي، فلازم تسمح لجهازك بتثبيت التطبيقات من مصدر غير معروف.
+      ${a.sha256? `<br><span style="font-size:11.5px;word-break:break-all">بصمة الملف (SHA-256): ${esc(a.sha256)}</span>`:''}
+    </div>`;
+}
+
+function formFields(){
+  return `
+    <label class="f">اسمك كمطور<input type="text" name="developer_name" required maxlength="60" placeholder="مثال: أحمد محمود"></label>
+    <label class="f">إيميلك<small>بنستخدمه للتواصل معاك بس</small><input type="email" name="developer_email" required placeholder="you@example.com"></label>
+    <label class="f">اسم التطبيق<input type="text" name="app_name" required maxlength="60"></label>
+    <label class="f">التصنيف
+      <select name="category">
+        <option>ألعاب</option><option>تعليم</option><option>أدوات</option><option>صور وخلفيات</option>
+        <option>دين</option><option>صحة</option><option>أعمال</option><option>ترفيه</option><option>أخرى</option>
+      </select>
+    </label>
+    <label class="f">الوصف<small>20 حرف على الأقل — اكتب التطبيق بيعمل إيه</small><textarea name="description" required minlength="20" maxlength="3000"></textarea></label>
+    <label class="f">رقم النسخة<small>اختياري، مثال 1.0.0</small><input type="text" name="version_name" maxlength="20"></label>
+    <label class="f">ملف التطبيق (APK)<small>أقصى حجم 60 ميجا</small><input type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required></label>
+    <label class="f">أيقونة التطبيق<small>صورة مربعة PNG أو JPG</small><input type="file" name="icon" accept="image/*"></label>
+    <label class="f">صور من التطبيق<small>حتى 4 صور</small>
+      <input type="file" name="shot1" accept="image/*">
+      <input type="file" name="shot2" accept="image/*">
+      <input type="file" name="shot3" accept="image/*">
+      <input type="file" name="shot4" accept="image/*">
+    </label>
+    <label class="f">ملاحظة للمراجع<small>اختياري</small><textarea name="dev_note" maxlength="600" style="min-height:70px"></textarea></label>
+  `;
+}
+
+function submitPage(){
+  view.innerHTML = `
+    <a class="back" href="#/">← المتجر</a>
+    <h2 style="margin:14px 0 4px">ارفع تطبيقك</h2>
+    <p style="color:#6b6880;margin:0 0 6px;font-size:14px">الرفع مجاني. كل تطبيق بيتشاف قبل النشر، و لو فيه ملاحظات هتوصلك على صفحة المتابعة.</p>
+    <form class="stack" id="subForm">${formFields()}
+      <button class="btn wide" type="submit" id="subBtn">ابعت للمراجعة</button>
+    </form>`;
+  const form = document.getElementById('subForm');
+  form.onsubmit = async (e)=>{
+    e.preventDefault();
+    const btn = document.getElementById('subBtn');
+    btn.disabled = true; btn.textContent = 'بيترفع… (ممكن ياخد دقيقة)';
+    try{
+      const fd = new FormData(form);
+      const r = await fetch(API + '/api/submit', {method:'POST', body:fd});
+      const j = await r.json().catch(()=>({}));
+      if(!r.ok || !j.ok) throw new Error(j.error || 'حصلت مشكلة في الرفع');
+      const link = j.status_url || (location.origin + location.pathname + '#/status?id=' + j.id + '&t=' + j.token);
+      view.innerHTML = `<div class="card-box" style="margin-top:24px">
+        <h2 style="margin:0 0 6px">وصلنا طلبك ✅</h2>
+        <p style="margin:0 0 12px">رقم الطلب <b>${esc(j.id)}</b> — التطبيق دلوقتي في المراجعة.</p>
+        <p style="margin:0 0 6px;font-size:14px;color:#6b6880">احفظ اللينك ده، منه تشوف حالة الطلب و ملاحظات المراجع و ترفع نسخة معدّلة:</p>
+        <div style="word-break:break-all;background:#f6f5fb;border-radius:10px;padding:10px;font-size:13px">${esc(link)}</div>
+        <div class="row" style="margin-top:14px">
+          <a class="btn" href="${esc(link)}">صفحة المتابعة</a>
+          <a class="btn ghost" href="#/">رجوع للمتجر</a>
+        </div></div>`;
+    }catch(err){
+      toast(err.message);
+      btn.disabled = false; btn.textContent = 'ابعت للمراجعة';
+    }
+  };
+}
+
+function statusChip(s){
+  const map = {pending:['قيد المراجعة','s-pending'], approved:['منشور','s-approved'],
+    changes_requested:['محتاج تعديل','s-changes_requested'], rejected:['مرفوض','s-rejected'],
+    unpublished:['اتشال من المتجر','s-rejected']};
+  const [label, cls] = map[s] || [s||'—','s-pending'];
+  return `<span class="status-chip ${cls}">${label}</span>`;
+}
+
+async function statusPage(params){
+  const id = params.get('id'), t = params.get('t');
+  if(!id || !t){ view.innerHTML = `<div class="empty"><h2>لينك غير مكتمل</h2><p>افتح اللينك اللي وصلك بعد الرفع.</p></div>`; return; }
+  view.innerHTML = `<div class="spin"></div>`;
+  try{
+    const r = await fetch(`${API}/api/status/${encodeURIComponent(id)}?t=${encodeURIComponent(t)}`);
+    const j = await r.json();
+    if(!r.ok || !j.ok) throw new Error('الطلب مش موجود');
+    const notes = (j.notes||[]).filter(n=>n.text);
+    view.innerHTML = `
+      <a class="back" href="#/">← المتجر</a>
+      <div class="card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <h2 style="margin:0;font-size:19px">${esc(j.app_name)}</h2>${statusChip(j.status)}
+        </div>
+        <div class="kv" style="margin-top:10px"><span>رقم الطلب</span><span>${esc(j.id)}</span></div>
+        <div class="kv"><span>آخر تحديث</span><span>${esc(String(j.updated_at||j.created_at).replace('T',' ').slice(0,16))}</span></div>
+        ${j.published_url? `<div class="kv"><span>صفحة التطبيق</span><span><a href="${esc(j.published_url)}">افتح</a></span></div>`:''}
+      </div>
+      ${notes.length? `<h4 class="sect">ملاحظات المراجع</h4><ul class="notes">${notes.map(n=>`<li><time>${esc(String(n.at).replace('T',' ').slice(0,16))}</time>${esc(n.text)}</li>`).join('')}</ul>`:''}
+      ${(j.revisions||[]).length? `<h4 class="sect">النسخ المرفوعة</h4><div class="card-box">${j.revisions.map(v=>`<div class="kv"><span>نسخة ${v.n} · ${esc(v.version_name||'—')}</span><span>${esc(bytes(v.apk_size))}</span></div>`).join('')}</div>`:''}
+      ${j.status!=='approved'? `
+        <h4 class="sect">ارفع نسخة معدّلة</h4>
+        <form class="stack" id="resubForm">
+          <label class="f">ملف APK الجديد<input type="file" name="apk" accept=".apk" required></label>
+          <label class="f">رقم النسخة<input type="text" name="version_name" maxlength="20"></label>
+          <label class="f">إيه اللي اتعدّل؟<textarea name="dev_note" maxlength="600" style="min-height:80px"></textarea></label>
+          <button class="btn wide" type="submit">ابعت النسخة الجديدة</button>
+        </form>` : ''}
+      <div style="height:30px"></div>`;
+    const rf = document.getElementById('resubForm');
+    if(rf) rf.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(rf);
+      try{
+        const rr = await fetch(`${API}/api/status/${encodeURIComponent(id)}/resubmit?t=${encodeURIComponent(t)}`, {method:'POST', body:fd});
+        const jj = await rr.json();
+        if(!rr.ok || !jj.ok) throw new Error(jj.error || 'فشل الرفع');
+        toast('وصلت النسخة الجديدة');
+        statusPage(params);
+      }catch(err){ toast(err.message); }
+    };
+  }catch(err){
+    view.innerHTML = `<div class="empty"><h2>مش لاقيين الطلب</h2><p>${esc(err.message)}</p><a class="btn" href="#/">المتجر</a></div>`;
+  }
+}
+
+function route(){
+  const hash = location.hash || '#/';
+  const [path, qs] = hash.replace(/^#/, '').split('?');
+  const params = new URLSearchParams(qs||'');
+  const parts = path.split('/').filter(Boolean);
+  document.getElementById('searchBox').style.display = (parts.length===0) ? 'flex' : 'none';
+  if(parts.length===0) return home();
+  if(parts[0]==='app' && parts[1]) return detail(decodeURIComponent(parts[1]));
+  if(parts[0]==='submit') return submitPage();
+  if(parts[0]==='status') return statusPage(params);
+  return home();
+}
+window.addEventListener('hashchange', route);
+document.getElementById('q').addEventListener('input', ()=>{
+  if((location.hash||'#/')!=='#/' && (location.hash||'')!==''){ location.hash='#/'; }
+  else if(homeRender) homeRender();
+});
+route();
+</script>
+</body>
+</html>

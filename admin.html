@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppSouq — review console</title>
+<style>
+  :root{--bg:#0f1020;--panel:#181a2e;--panel2:#1f2238;--line:#2b2f4a;--ink:#eceafd;--muted:#9d9ab8;
+    --brand:#8b5cf6;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444;--radius:14px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--brand)}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  h1{font-size:19px;margin:0}
+  .muted{color:var(--muted);font-size:13px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input,textarea,select,button{font:inherit;color:inherit}
+  input,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+  textarea{min-height:90px;resize:vertical}
+  button{background:var(--brand);border:0;color:#fff;border-radius:10px;padding:9px 15px;font-weight:600;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  button.ok{background:var(--ok)} button.warn{background:var(--warn)} button.bad{background:var(--bad)}
+  button[disabled]{opacity:.5;cursor:default}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .item{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;cursor:pointer}
+  .item:hover{border-color:var(--brand)}
+  .item img,.item .ph{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#2a2d47;flex:0 0 auto;
+    display:grid;place-items:center;color:var(--muted);font-weight:700}
+  .item .t{flex:1;min-width:0}
+  .item .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .t span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .chip{border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .c-pending{background:#3a2a08;color:#fbbf24}
+  .c-approved{background:#06301f;color:#34d399}
+  .c-changes_requested{background:#1e1b4b;color:#a5b4fc}
+  .c-rejected{background:#3b0d0d;color:#fca5a5}
+  .c-unpublished{background:#2a2d47;color:var(--muted)}
+  .kv{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .kv:last-child{border-bottom:0}
+  .kv span:first-child{color:var(--muted)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+  .flag{background:#3b0d0d;color:#fca5a5;border-radius:8px;padding:3px 9px;font-size:12px;display:inline-block;margin:3px 4px 0 0}
+  .perm{background:#2a2d47;border-radius:8px;padding:3px 9px;font-size:12px;display:inline-block;margin:3px 4px 0 0}
+  .perm.hi{background:#3b0d0d;color:#fca5a5}
+  .url{font-family:ui-monospace,monospace;font-size:12px;color:#a5b4fc;word-break:break-all;display:block;margin:2px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  h3{font-size:15px;margin:0 0 10px}
+  h4{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:16px 0 6px}
+  .thumbs img{height:220px;border-radius:10px;border:1px solid var(--line);margin:4px 6px 0 0}
+  .noteitem{border-left:3px solid var(--brand);padding:6px 10px;background:var(--panel2);border-radius:8px;margin-bottom:6px;font-size:13.5px}
+  .noteitem time{display:block;color:var(--muted);font-size:11px}
+  .banner{background:#3a2a08;border:1px solid #6b4a06;color:#fcd34d;border-radius:12px;padding:12px 14px;font-size:13.5px;margin-bottom:14px}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(12px);background:#000;color:#fff;
+    padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:60;font-size:14px}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span id="storeName">AppSouq</span> — review console</h1>
+      <div class="muted">Nothing appears in the store until you approve it here.</div>
+    </div>
+    <div class="row">
+      <a class="muted" href="index.html">← store</a>
+      <button class="ghost" id="logoutBtn" style="display:none">Log out</button>
+    </div>
+  </header>
+
+  <div id="loginBox" class="panel" style="display:none">
+    <h3>Reviewer login</h3>
+    <div class="row">
+      <input type="password" id="pw" placeholder="password" style="max-width:280px">
+      <button id="loginBtn">Log in</button>
+    </div>
+  </div>
+
+  <div id="app"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+const CFG = window.APPSOUQ || {name:"AppSouq", api:""};
+const API = (CFG.api || "").replace(/\/$/, "");
+const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+document.getElementById('storeName').textContent = CFG.name;
+document.title = CFG.name + ' — review console';
+
+let TOKEN = localStorage.getItem('appsouq_admin') || '';
+let ITEMS = [];
+
+function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('show'),3000); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function bytes(n){ if(!n&&n!==0) return '—'; if(n<1024*1024) return Math.round(n/1024)+' KB'; return (n/1024/1024).toFixed(1)+' MB'; }
+function authHeaders(){ return {'Authorization':'Bearer '+TOKEN}; }
+function withT(url){ return url + (url.includes('?')?'&':'?') + 't=' + encodeURIComponent(TOKEN); }
+function chip(s){ const map={pending:'c-pending',approved:'c-approved',changes_requested:'c-changes_requested',rejected:'c-rejected',unpublished:'c-unpublished'};
+  return `<span class="chip ${map[s]||'c-pending'}">${esc(s||'—')}</span>`; }
+
+async function login(pw){
+  const r = await fetch(API+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok){ toast(j.error||'Login failed'); return false; }
+  TOKEN = j.token; localStorage.setItem('appsouq_admin', TOKEN);
+  return true;
+}
+
+async function loadQueue(){
+  app.innerHTML = '<div class="panel muted">Loading…</div>';
+  const r = await fetch(API+'/api/admin/queue',{headers:authHeaders()});
+  if(r.status===401){ TOKEN=''; localStorage.removeItem('appsouq_admin'); showLogin(); return; }
+  const j = await r.json();
+  ITEMS = j.items||[];
+  renderQueue();
+}
+
+function renderQueue(){
+  const pending = ITEMS.filter(i=>i.status==='pending');
+  const others = ITEMS.filter(i=>i.status!=='pending');
+  app.innerHTML = `
+    <div class="banner">
+      <b>Before approving, look at:</b> package name, signature, permissions, embedded URLs, size and file list.
+      A clean report here means "nothing obviously wrong in the file", not "this app is safe" — no static check can promise that.
+    </div>
+    <div class="panel">
+      <h3>Waiting for review (${pending.length})</h3>
+      <div class="list" id="pendingList"></div>
+    </div>
+    <div class="panel">
+      <h3>Everything else (${others.length})</h3>
+      <div class="list" id="otherList"></div>
+    </div>`;
+  const draw = (el, arr, empty) => {
+    const node = document.getElementById(el);
+    if(!arr.length){ node.innerHTML = `<div class="muted">${empty}</div>`; return; }
+    node.innerHTML = arr.map(i=>`
+      <div class="item" data-id="${esc(i.id)}">
+        ${i.icon? `<img src="${withT(i.icon)}" alt="">` : `<div class="ph">?</div>`}
+        <div class="t">
+          <b>${esc(i.app_name)}</b>
+          <span>${esc(i.developer_name)} · ${esc(i.package||'no package')} · v${esc(i.version_name||'?')} · ${bytes(i.size)}</span>
+          <span>${(i.flags||[]).length? '⚠ '+esc(i.flags.slice(0,2).join(' · ')) : 'no flags'}${i.revisions>1? ' · revision '+i.revisions : ''}</span>
+        </div>
+        ${chip(i.status)}
+      </div>`).join('');
+    node.querySelectorAll('.item').forEach(n=>n.onclick=()=>openSubmission(n.dataset.id));
+  };
+  draw('pendingList', pending, 'Nothing waiting.');
+  draw('otherList', others, 'No reviewed submissions yet.');
+}
+
+async function openSubmission(id){
+  app.innerHTML = '<div class="panel muted">Loading submission…</div>';
+  const r = await fetch(API+'/api/admin/submission/'+encodeURIComponent(id),{headers:authHeaders()});
+  if(r.status===401){ showLogin(); return; }
+  const j = await r.json();
+  if(!j.ok){ toast(j.error||'not found'); return loadQueue(); }
+  const s = j.submission;
+  const rev = (s.revisions||[]).slice(-1)[0] || {};
+  const an = rev.analysis || {};
+  const hi = new Set((an.high_risk_permissions||[]).map(p=>p.name));
+  app.innerHTML = `
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <button class="ghost" id="back">← queue</button>
+          <h3 style="margin:0">${esc(s.app_name)}</h3>${chip(s.status)}
+        </div>
+        <div class="muted">submission ${esc(s.id)} · ${esc(String(s.created_at).replace('T',' ').slice(0,16))}</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Submission</h3>
+        <div class="kv"><span>Developer</span><span>${esc(s.developer_name)}</span></div>
+        <div class="kv"><span>Email</span><span>${esc(s.developer_email)}</span></div>
+        <div class="kv"><span>Category</span><span>${esc(s.category)}</span></div>
+        <div class="kv"><span>Version</span><span>${esc(rev.version_name||s.version_name||'—')}</span></div>
+        <div class="kv"><span>Package</span><span class="mono">${esc(an.package||s.package||'—')}</span></div>
+        <div class="kv"><span>APK size</span><span>${bytes(rev.apk_size)}</span></div>
+        <div class="kv"><span>SHA-256</span><span class="mono">${esc(rev.apk_sha256||'')}</span></div>
+        <div class="kv"><span>Revisions</span><span>${(s.revisions||[]).length}</span></div>
+        <div class="row" style="margin-top:12px">
+          ${rev.apk_url? `<a class="btn" href="${withT(rev.apk_url)}" target="_blank"><button class="ghost">Download APK</button></a>`:''}
+          ${s.published && s.published.url? `<a href="${esc(s.published.url)}" target="_blank" class="muted">live page →</a>`:''}
+        </div>
+        <h4>Developer's note</h4>
+        <div class="muted">${esc(rev.dev_note||'—')}</div>
+        <h4>Description</h4>
+        <div style="white-space:pre-wrap;font-size:14px">${esc(s.description||'')}</div>
+        <h4>Icon & screenshots</h4>
+        <div class="thumbs">
+          ${rev.icon_url? `<img src="${withT(rev.icon_url)}" alt="">`:''}
+          ${(rev.shots||[]).slice(0,4).map(u=>`<img src="${withT(u)}" alt="">`).join('')}
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Static inspection</h3>
+        <div class="muted" style="margin-bottom:8px">Read from the file itself. Not an antivirus and not a guarantee.</div>
+        <div class="kv"><span>Signature v1 (JAR)</span><span>${an.signed_v1? 'yes':'<b style="color:#fca5a5">no</b>'}</span></div>
+        <div class="kv"><span>Signature v2+ (APK block)</span><span>${an.signed_v2plus? 'yes':'<b style="color:#fca5a5">no</b>'}</span></div>
+        <div class="kv"><span>Min / target SDK</span><span>${esc(an.min_sdk??'—')} / ${esc(an.target_sdk??'—')}</span></div>
+        <div class="kv"><span>Debuggable</span><span>${an.debuggable? '<b style="color:#fca5a5">yes</b>':'no'}</span></div>
+        <div class="kv"><span>Cleartext traffic</span><span>${an.cleartext===null||an.cleartext===undefined? '—' : (an.cleartext? 'allowed':'blocked')}</span></div>
+        <div class="kv"><span>Files in APK</span><span>${esc(an.file_count??'—')} (${esc(an.dex_count??0)} dex)</span></div>
+        <div class="kv"><span>Components</span><span>${esc(an.activities??0)} act · ${esc(an.services??0)} svc · ${esc(an.receivers??0)} rcv · ${esc(an.providers??0)} prv</span></div>
+        <div class="kv"><span>Native libs</span><span>${(an.native_libs||[]).length? esc(an.native_libs.join(', ')) : 'none'}</span></div>
+        ${(an.flags||[]).length? `<h4>Flags</h4><div>${an.flags.map(f=>`<span class="flag">${esc(f)}</span>`).join('')}</div>`:''}
+        <h4>Permissions (${(an.permissions||[]).length})</h4>
+        <div>${(an.permissions||[]).map(p=>`<span class="perm ${hi.has(p)?'hi':''}">${esc(p.replace('android.permission.',''))}</span>`).join('') || '<span class="muted">none declared</span>'}</div>
+        ${(an.urls||[]).length? `<h4>Embedded URLs (${an.urls.length})</h4>${an.urls.map(u=>`<span class="url">${esc(u)}</span>`).join('')}`:''}
+        ${(an.ip_urls||[]).length? `<h4>Raw IP endpoints</h4>${an.ip_urls.map(u=>`<span class="url">${esc(u)}</span>`).join('')}`:''}
+        ${(an.largest||[]).length? `<h4>Largest files</h4>${an.largest.map(f=>`<div class="kv"><span class="mono">${esc(f.name)}</span><span>${bytes(f.bytes)}</span></div>`).join('')}`:''}
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Review</h3>
+      <div class="muted" style="margin-bottom:8px">A note is shown to the developer on their status page. "Request changes" and "Reject" need one.</div>
+      <textarea id="note" placeholder="Write what the developer must fix…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="ok" id="approve">Approve & publish</button>
+        <button class="warn" id="changes">Request changes</button>
+        <button class="bad" id="reject">Reject</button>
+        <button class="ghost" id="addnote">Add note only</button>
+        ${s.published? `<button class="bad" id="unpublish">Unpublish</button>`:''}
+      </div>
+      <h4>Notes so far</h4>
+      ${(s.review_notes||[]).length? s.review_notes.map(n=>`<div class="noteitem"><time>${esc(String(n.at).replace('T',' ').slice(0,16))} · ${esc(n.decision||'note')}</time>${esc(n.text)}</div>`).join('') : '<div class="muted">No notes yet.</div>'}
+      <h4>Revisions</h4>
+      ${(s.revisions||[]).map(v=>`<div class="kv"><span>r${v.n} · ${esc(v.version_name||'—')} · ${esc(String(v.created_at).replace('T',' ').slice(0,16))}</span><span>${bytes(v.apk_size)}</span></div>`).join('')}
+    </div>`;
+
+  document.getElementById('back').onclick = loadQueue;
+  const noteEl = () => document.getElementById('note').value.trim();
+  async function decide(action){
+    const note = noteEl();
+    if(action!=='approve' && !note){ toast('Write a note first'); return; }
+    const r = await fetch(API+'/api/admin/decision',{method:'POST',headers:{...authHeaders(),'Content-Type':'application/json'},
+      body:JSON.stringify({id:s.id, action, note})});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok){ toast(j.error||'failed'); return; }
+    toast(action==='approve' ? 'Published' : 'Saved');
+    loadQueue();
+  }
+  document.getElementById('approve').onclick = ()=>decide('approve');
+  document.getElementById('changes').onclick = ()=>decide('changes');
+  document.getElementById('reject').onclick = ()=>decide('reject');
+  document.getElementById('addnote').onclick = async ()=>{
+    const note = noteEl(); if(!note){ toast('Write a note first'); return; }
+    const r = await fetch(API+'/api/admin/note',{method:'POST',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({id:s.id,note})});
+    const j = await r.json().catch(()=>({}));
+    toast(r.ok&&j.ok ? 'Note saved' : (j.error||'failed'));
+    if(r.ok&&j.ok) openSubmission(s.id);
+  };
+  const up = document.getElementById('unpublish');
+  if(up) up.onclick = async ()=>{
+    if(!confirm('Remove ' + s.app_name + ' from the store?')) return;
+    const r = await fetch(API+'/api/admin/unpublish',{method:'POST',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({slug:s.published.slug})});
+    const j = await r.json().catch(()=>({}));
+    toast(r.ok&&j.ok ? 'Unpublished' : (j.error||'failed'));
+    loadQueue();
+  };
+}
+
+function showLogin(){
+  document.getElementById('loginBox').style.display='block';
+  document.getElementById('logoutBtn').style.display='none';
+  app.innerHTML='';
+  document.getElementById('loginBtn').onclick = async ()=>{
+    if(await login(document.getElementById('pw').value)){
+      document.getElementById('loginBox').style.display='none';
+      document.getElementById('logoutBtn').style.display='inline-block';
+      loadQueue();
+    }
+  };
+  document.getElementById('pw').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('loginBtn').click(); });
+}
+
+document.getElementById('logoutBtn').onclick = ()=>{
+  TOKEN=''; localStorage.removeItem('appsouq_admin'); showLogin();
+};
+
+if(TOKEN){ loadQueue(); } else { showLogin(); }
+</script>
+</body>
+</html>
