@@ -1,7 +1,29 @@
 {
- "updated_at": "2026-12-30T08:45:21Z",
+ "updated_at": "2026-12-30T08:45:38Z",
  "store": "AppSouq",
  "apps": [
+  {
+   "slug": "appsouq",
+   "name": "AppSouq — متجر التطبيقات",
+   "developer": "Heba Nadry",
+   "category": "أدوات",
+   "description": "تطبيق المتجر نفسه. تفتح منه المتجر، تتصفح التطبيقات، تنزّل أي تطبيق، و ترفع تطبيقك من جوه التطبيق: تختار ملف الـAPK و الأيقونة و صور الشاشة من موبايلك. كل تطبيق بيتراجع قبل ما يظهر.",
+   "version": "1.0.1",
+   "package": "com.hebanadry.appsouq",
+   "size": 25407,
+   "sha256": "a15af18a6fd1358c3fcafaa2ac6bf0e1faca45d09d6976747a33a8b00daf05b2",
+   "icon": "apps/appsouq/icon.png",
+   "apk": "apps/appsouq/app.apk",
+   "screenshots": [],
+   "permissions": [
+    {
+     "name": "android.permission.WRITE_EXTERNAL_STORAGE",
+     "why": "writes shared storage"
+    }
+   ],
+   "published_at": "2026-12-30T08:45:38Z",
+   "submission_id": "3d05deecba"
+  },
   {
    "slug": "autobus-complete",
    "name": "أتوبيس كومبليت",
