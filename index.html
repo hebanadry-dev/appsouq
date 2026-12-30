@@ -219,6 +219,10 @@ const CAT_LABELS = {Tools: 'Apps'};
 function catLabel(c){ return CAT_LABELS[c] || c || ''; }
 function assetUrl(p){ return (CFG.assetBase || '') + String(p||'').replace(/^\//,''); }
 
+/* The API sleeps when nobody has used it. Wake it as soon as the page opens so
+   its cold start runs alongside the page load instead of blocking the list. */
+try{ fetch(API + '/api/health', {cache:'no-store'}).catch(function(){}); }catch(e){}
+
 const CACHE_KEY = 'appsouq_catalogue_v1';
 let APPS_STALE = false;
 
