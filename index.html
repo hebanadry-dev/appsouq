@@ -146,6 +146,10 @@
   }
   .toast.show{opacity:1;transform:none}
   footer{color:var(--muted);font-size:12.5px;text-align:center;padding:24px 16px 40px}
+  .loadbox{grid-column:1/-1;text-align:center;padding:34px 12px;color:var(--muted);font-size:14px}
+  .loadbox .spin{margin:0 auto 12px}
+  .noticebar{background:#fff6e5;border:1px solid #f0dcae;color:#7a5a12;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px}
+  .noticebar button{background:none;border:0;color:var(--brand);font-weight:600;font-size:13.5px;cursor:pointer;padding:0 2px;text-decoration:underline}
   .spin{width:26px;height:26px;border:3px solid #e3def5;border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite;margin:26px auto}
   @keyframes sp{to{transform:rotate(360deg)}}
   .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -183,7 +187,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=7"></script>
+<script src="config.js?v=8"></script>
 <script>
 const CFG = window.APPSOUQ || {name:"AppSouq", api:"", tagline:""};
 const API = (CFG.api || "").replace(/\/$/, "");
@@ -215,18 +219,91 @@ const CAT_LABELS = {Tools: 'Apps'};
 function catLabel(c){ return CAT_LABELS[c] || c || ''; }
 function assetUrl(p){ return (CFG.assetBase || '') + String(p||'').replace(/^\//,''); }
 
+const CACHE_KEY = 'appsouq_catalogue_v1';
+let APPS_STALE = false;
+
+function readCache(){
+  try{
+    const j = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if(j && Array.isArray(j.apps) && j.apps.length) return j;
+  }catch(e){}
+  return null;
+}
+function writeCache(d){
+  try{ localStorage.setItem(CACHE_KEY, JSON.stringify({apps:(d&&d.apps)||[], at:Date.now()})); }catch(e){}
+}
+function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+
+/* A fetch that gives up instead of hanging. The free server sleeps when idle,
+   and a request with no deadline used to leave the page on its spinner. */
+function fetchT(url, ms, opts){
+  return new Promise((resolve, reject)=>{
+    let settled = false;
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(()=>{
+      if(settled) return; settled = true;
+      try{ if(ctl) ctl.abort(); }catch(e){}
+      reject(new Error('timeout'));
+    }, ms);
+    const o = Object.assign({}, opts||{});
+    if(ctl) o.signal = ctl.signal;
+    fetch(url, o).then(
+      r=>{ if(settled) return; settled = true; clearTimeout(timer); resolve(r); },
+      e=>{ if(settled) return; settled = true; clearTimeout(timer); reject(e); }
+    );
+  });
+}
+
 async function loadApps(force){
   if(APPS && !force && Date.now()-APPS_AT < 60000) return APPS;
+  APPS_STALE = false;
+  /* 1. The catalogue that ships with the site. Static, so it answers at once. */
   try{
-    const r = await fetch('data/apps.json?v=' + Date.now(), {cache:'no-store'});
-    if(r.ok){ APPS = await r.json(); APPS_AT = Date.now(); return APPS; }
+    const r = await fetchT('data/apps.json?v=' + Date.now(), 8000, {cache:'no-store'});
+    if(r.ok){
+      APPS = await r.json(); APPS_AT = Date.now();
+      writeCache(APPS);
+      return APPS;
+    }
   }catch(e){}
-  try{
-    const r = await fetch(API + '/api/apps');
-    if(r.ok){ APPS = await r.json(); APPS_AT = Date.now(); return APPS; }
-  }catch(e){}
-  APPS = {apps:[]}; APPS_AT = Date.now(); return APPS;
+  /* 2. The live API, with retries: a cold start becomes a retry, not a hang. */
+  let lastErr = null;
+  for(let i=0;i<3;i++){
+    try{
+      const r = await fetchT(API + '/api/apps?cb=' + Date.now(), 15000, {cache:'no-store'});
+      if(r.ok){
+        APPS = await r.json(); APPS_AT = Date.now();
+        writeCache(APPS);
+        return APPS;
+      }
+      lastErr = new Error('HTTP ' + r.status);
+    }catch(e){ lastErr = e; }
+    if(i < 2) await sleep(1200 * (i + 1));
+  }
+  /* 3. Whatever this device saw last time, so a bad connection still shows the store. */
+  const cached = readCache();
+  if(cached){
+    APPS = cached; APPS_AT = Date.now(); APPS_STALE = true;
+    return APPS;
+  }
+  throw (lastErr || new Error('offline'));
 }
+
+function storeError(){
+  return `<div class="empty" id="loadFail">
+    <h2>The store did not load</h2>
+    <p>We could not reach the store server. Check your connection and try again.</p>
+    <button class="btn" id="retryBtn" style="margin-top:12px">Try again</button></div>`;
+}
+function wireRetry(){
+  document.querySelectorAll('#retryBtn, #retryBtn2').forEach(b=>{
+    b.onclick = ()=>{ APPS = null; APPS_AT = 0; route(); };
+  });
+}
+function staleBar(){
+  return `<div class="noticebar">Showing the list saved on this device. <button id="retryBtn2">Try again</button></div>`;
+}
+
 
 function card(a){
   const icon = a.icon ? `<img class="icon" src="${assetUrl(a.icon)}" alt="">` :
@@ -246,17 +323,51 @@ function card(a){
 let currentTab = 'All';
 
 async function home(){
-  view.innerHTML = `<nav class="tabs" id="tabs"></nav><div class="grid" id="grid"><div class="spin"></div></div>`;
-  const data = await loadApps(false);
-  const apps = data.apps || [];
-  if(window.ACCT) await window.ACCT.ensureStats();
-  const cats = ['All', ...Array.from(new Set(apps.map(a=>a.category).filter(Boolean)))];
-  if(!cats.includes(currentTab)) currentTab = 'All';
-  document.getElementById('tabs').innerHTML = cats.map(c=>
-    `<button class="${c===currentTab?'on':''}" data-cat="${esc(c)}">${esc(c==='All'?c:catLabel(c))}</button>`).join('');
-  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{currentTab=b.dataset.cat; renderGrid();});
-  renderGrid();
-  homeRender = renderGrid;
+  view.innerHTML = `<nav class="tabs" id="tabs"></nav><div id="gridwrap"></div>`;
+  const cached = readCache();
+  if(cached && !APPS){ APPS = cached; APPS_AT = 0; }
+  let apps = [];
+  if(APPS && (APPS.apps||[]).length){
+    apps = APPS.apps;
+    paint();
+  } else {
+    document.getElementById('gridwrap').innerHTML =
+      `<div class="grid" id="grid"><div class="loadbox"><div class="spin"></div><p id="loadMsg">Loading the store…</p></div></div>`;
+    setTimeout(()=>{
+      const m = document.getElementById('loadMsg');
+      if(m) m.textContent = 'The store is waking up — this can take up to 20 seconds.';
+    }, 2500);
+  }
+  let failed = false;
+  try{ await loadApps(!APPS); }
+  catch(e){ failed = true; }
+  apps = (APPS && APPS.apps) || [];
+  if(!apps.length && failed){
+    document.getElementById('tabs').innerHTML = '';
+    document.getElementById('gridwrap').innerHTML = storeError();
+    wireRetry();
+    return;
+  }
+  paint();
+  if(APPS_STALE){
+    document.getElementById('gridwrap').insertAdjacentHTML('afterbegin', staleBar());
+    wireRetry();
+  }
+  /* Ratings and download counts are a nicety: they must never hold up the list. */
+  if(window.ACCT && window.ACCT.ensureStats){
+    window.ACCT.ensureStats().then(()=>{ if(homeRender) homeRender(); }).catch(()=>{});
+  }
+
+  function paint(){
+    const cats = ['All', ...Array.from(new Set(apps.map(a=>a.category).filter(Boolean)))];
+    if(!cats.includes(currentTab)) currentTab = 'All';
+    document.getElementById('tabs').innerHTML = cats.map(c=>
+      `<button class="${c===currentTab?'on':''}" data-cat="${esc(c)}">${esc(c==='All'?c:catLabel(c))}</button>`).join('');
+    document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{currentTab=b.dataset.cat; renderGrid();});
+    document.getElementById('gridwrap').innerHTML = `<div class="grid" id="grid"></div>`;
+    renderGrid();
+    homeRender = renderGrid;
+  }
   function renderGrid(){
     document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.cat===currentTab));
     const q = (document.getElementById('q').value||'').trim().toLowerCase();
@@ -264,6 +375,7 @@ async function home(){
     if(currentTab !== 'All') list = list.filter(a=>a.category===currentTab);
     if(q) list = list.filter(a=>(a.name+' '+a.developer+' '+(a.description||'')).toLowerCase().includes(q));
     const grid = document.getElementById('grid');
+    if(!grid) return;
     if(!list.length){
       grid.outerHTML = `<div class="empty" id="grid">
         <h2>${apps.length? 'No app matches that' : 'The store is empty'}</h2>
@@ -278,7 +390,14 @@ async function home(){
 
 async function detail(slug){
   if(window.ACCT && window.ACCT.ready){ try{ await window.ACCT.ready(); }catch(e){} }
-  const data = await loadApps(false);
+  let data;
+  try{ data = await loadApps(false); }
+  catch(e){
+    view.innerHTML = storeError();
+    document.getElementById('searchBox').style.display = 'none';
+    wireRetry();
+    return;
+  }
   const a = (data.apps||[]).find(x=>x.slug===slug);
   if(!a){ view.innerHTML = `<div class="empty"><h2>App not found</h2><p>It may have been removed from the store.</p><a class="btn" href="#/">Back to the store</a></div>`; return; }
   const icon = a.icon ? `<img src="${assetUrl(a.icon)}" alt="">` :
@@ -459,7 +578,7 @@ document.getElementById('q').addEventListener('input', ()=>{
 });
 route();
 </script>
-<script src="account.js?v=7"></script>
+<script src="account.js?v=8"></script>
 <script>if(window.ACCT) window.ACCT.ready().then(function(){ route(); });</script>
 </body>
 </html>

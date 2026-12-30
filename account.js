@@ -14,7 +14,18 @@
     opts = opts || {};
     opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
     if(TOKEN) opts.headers['Authorization'] = 'Bearer ' + TOKEN;
-    const r = await fetch(API + path, opts);
+    const ms = opts.timeout || 12000;
+    delete opts.timeout;
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    if(ctl) opts.signal = ctl.signal;
+    const timer = setTimeout(()=>{ try{ if(ctl) ctl.abort(); }catch(e){} }, ms);
+    let r;
+    try{ r = await fetch(API + path, opts); }
+    catch(err){
+      clearTimeout(timer);
+      throw new Error('The store server is not answering yet. Try again in a moment.');
+    }
+    clearTimeout(timer);
     let j = {};
     try { j = await r.json(); } catch(e){}
     if(!r.ok) throw new Error(j.error || ('Request failed (' + r.status + ')'));
@@ -33,16 +44,23 @@
     return ME;
   }
 
+  let STATS_FETCH = null;
   async function ensureStats(force){
     if(STATS && !force) return STATS;
-    try{
-      const j = await api('/api/stats');
-      STATS = j.apps || {};
-      MINE = j.mine || {};
-    }catch(e){
-      STATS = STATS || {};
-    }
-    return STATS;
+    if(STATS_FETCH) return STATS_FETCH;
+    STATS_FETCH = (async function(){
+      try{
+        const j = await api('/api/stats', {timeout: 12000});
+        STATS = j.apps || {};
+        MINE = j.mine || {};
+      }catch(e){
+        STATS = STATS || {};
+      }finally{
+        STATS_FETCH = null;
+      }
+      return STATS;
+    })();
+    return STATS_FETCH;
   }
 
   function stars(n, cls){
@@ -218,9 +236,10 @@
   }
 
   async function init(){
+    accountButton();                 // show "Sign in" before the API answers
     await loadMe();
     accountButton();
-    await ensureStats();
+    try{ await ensureStats(); }catch(e){}
     return ME;
   }
   let READY = null;
