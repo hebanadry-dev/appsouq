@@ -77,8 +77,15 @@ def gh_get_file(repo, path):
         raise
     if isinstance(res, list):
         return None, None
-    content = base64.b64decode(res.get('content', ''))
-    return content, res.get('sha')
+    sha = res.get('sha')
+    raw = res.get('content') or ''
+    if res.get('encoding') == 'none' or not raw:
+        # The contents API stops inlining a file's bytes above 1 MB, so a big
+        # APK comes back with no content. Read the blob itself instead of
+        # treating the file as missing.
+        blob = _gh('GET', '/repos/%s/git/blobs/%s' % (repo, sha))
+        raw = blob.get('content') or ''
+    return base64.b64decode(raw), sha
 
 
 def gh_put_file(repo, path, content, message, sha=None):
