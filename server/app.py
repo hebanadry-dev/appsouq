@@ -82,6 +82,14 @@ def gh_get_file(repo, path):
 
 
 def gh_put_file(repo, path, content, message, sha=None):
+    # GitHub refuses to overwrite an existing file without its blob sha.
+    # Fetch it when the caller did not pass one, so a second publish of the
+    # same app (a new version, a re-approval) updates the file instead of 422.
+    if not sha:
+        try:
+            _existing, sha = gh_get_file(repo, path)
+        except Exception:
+            sha = None
     body = {
         'message': message,
         'content': base64.b64encode(content).decode(),
@@ -606,7 +614,12 @@ def admin_decision():
         return jsonify({'ok': False, 'error': 'Write a note for the developer first'}), 400
 
     if action == 'approve':
-        entry = publish(meta)
+        try:
+            entry = publish(meta)
+        except Exception as exc:
+            import traceback
+            traceback.print_exc()
+            return jsonify({'ok': False, 'error': 'Publish failed: %s' % exc}), 500
         meta['status'] = 'approved'
         meta['published'] = {'slug': entry['slug'], 'url': public_app_url(entry['slug']),
                              'at': iso()}
@@ -650,6 +663,295 @@ def admin_unpublish():
             meta['published'] = None
             write_sub(entry['submission_id'], meta)
     return jsonify({'ok': True})
+
+
+
+# ---------------------------------------------------------------- accounts
+ACCOUNTS_PATH = 'accounts.json'
+RATINGS_PATH = 'ratings.json'
+STATS_PATH = 'stats.json'
+
+
+def _load(name, default):
+    raw, _sha = gh_get_file(INBOX_REPO, name)
+    if not raw:
+        return default
+    try:
+        return json.loads(raw.decode())
+    except Exception:
+        return default
+
+
+def _save(name, data):
+    body = json.dumps(data, ensure_ascii=False, indent=1).encode()
+    _raw, sha = gh_get_file(INBOX_REPO, name)
+    gh_put_file(INBOX_REPO, name, body, 'appsouq: %s' % name, sha=sha)
+
+
+def hash_password(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt), 200000)
+    return salt, digest.hex()
+
+
+def check_password(password, salt, expected):
+    _salt, digest = hash_password(password, salt)
+    return hmac.compare_digest(digest, expected)
+
+
+def issue_session(account_id):
+    payload = '%s:%d' % (account_id, now() + SESSION_DAYS * 86400)
+    sig = hmac.new(SECRET_KEY.encode(), payload.encode(), hashlib.sha256).hexdigest()[:40]
+    return payload + '.' + sig
+
+
+def session_account_id(token):
+    if not token or '.' not in token:
+        return None
+    payload, sig = token.rsplit('.', 1)
+    good = hmac.new(SECRET_KEY.encode(), payload.encode(), hashlib.sha256).hexdigest()[:40]
+    if not hmac.compare_digest(sig, good):
+        return None
+    try:
+        aid, exp = payload.split(':')
+    except ValueError:
+        return None
+    if int(exp) < now():
+        return None
+    return aid
+
+
+def bearer_token():
+    auth = request.headers.get('Authorization', '')
+    if auth.lower().startswith('bearer '):
+        return auth[7:]
+    return request.args.get('t', '')
+
+
+def current_account():
+    aid = session_account_id(bearer_token())
+    if not aid:
+        return None
+    data = _load(ACCOUNTS_PATH, {'accounts': []})
+    for acc in data.get('accounts', []):
+        if acc['id'] == aid:
+            return acc
+    return None
+
+
+def public_account(acc):
+    return {'id': acc['id'], 'username': acc['username'], 'email': acc['email'],
+            'created_at': acc.get('created_at')}
+
+
+@app.route('/api/auth/signup', methods=['POST'])
+def auth_signup():
+    body = json_body()
+    username = (body.get('username') or '').strip()
+    email = (body.get('email') or '').strip().lower()
+    password = body.get('password') or ''
+    if not re.match(r'^[A-Za-z0-9_.-]{3,24}$', username):
+        return jsonify({'ok': False, 'error': 'Username must be 3 to 24 characters: letters, numbers, dot, dash or underscore'}), 400
+    if not re.match(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$', email):
+        return jsonify({'ok': False, 'error': 'That email address is not valid'}), 400
+    if len(password) < 8:
+        return jsonify({'ok': False, 'error': 'Password must be at least 8 characters'}), 400
+    data = _load(ACCOUNTS_PATH, {'accounts': []})
+    for acc in data['accounts']:
+        if acc['username'].lower() == username.lower():
+            return jsonify({'ok': False, 'error': 'That username is taken'}), 409
+        if acc['email'].lower() == email:
+            return jsonify({'ok': False, 'error': 'There is already an account with that email'}), 409
+    salt, digest = hash_password(password)
+    acc = {'id': secrets.token_hex(6), 'username': username, 'email': email,
+           'salt': salt, 'hash': digest, 'created_at': iso()}
+    first_account = len(data['accounts']) == 0
+    data['accounts'].append(acc)
+    _save(ACCOUNTS_PATH, data)
+
+    # claim submissions that belong to this person
+    claimed = []
+    try:
+        for meta in all_subs():
+            if meta.get('owner_account_id'):
+                continue
+            same_email = (meta.get('developer_email') or '').lower() == email
+            if same_email or first_account:
+                meta['owner_account_id'] = acc['id']
+                write_sub(meta['id'], meta)
+                claimed.append(meta['id'])
+    except Exception:
+        pass
+    return jsonify({'ok': True, 'token': issue_session(acc['id']),
+                    'account': public_account(acc), 'claimed': claimed})
+
+
+@app.route('/api/auth/login', methods=['POST'])
+def auth_login():
+    body = json_body()
+    who = (body.get('username') or '').strip().lower()
+    password = body.get('password') or ''
+    data = _load(ACCOUNTS_PATH, {'accounts': []})
+    acc = None
+    for a in data['accounts']:
+        if a['username'].lower() == who or a['email'].lower() == who:
+            acc = a
+            break
+    if not acc or not check_password(password, acc['salt'], acc['hash']):
+        time.sleep(0.4)
+        return jsonify({'ok': False, 'error': 'Wrong username or password'}), 401
+    return jsonify({'ok': True, 'token': issue_session(acc['id']), 'account': public_account(acc)})
+
+
+@app.route('/api/auth/me')
+def auth_me():
+    acc = current_account()
+    if not acc:
+        return jsonify({'ok': False}), 401
+    return jsonify({'ok': True, 'account': public_account(acc)})
+
+
+# ---------------------------------------------------------------- ratings + downloads
+def _slug_exists(slug):
+    apps = read_apps()
+    return any(a['slug'] == slug for a in apps.get('apps', []))
+
+
+def _stats():
+    return _load(STATS_PATH, {'downloads': {}})
+
+
+def _ratings():
+    return _load(RATINGS_PATH, {'ratings': []})
+
+
+def rating_summary(slug, ratings=None):
+    ratings = ratings if ratings is not None else _ratings()['ratings']
+    vals = [r['stars'] for r in ratings if r['app_slug'] == slug]
+    if not vals:
+        return {'count': 0, 'average': None}
+    return {'count': len(vals), 'average': round(sum(vals) / len(vals), 2)}
+
+
+@app.route('/api/stats')
+def api_stats():
+    stats = _stats()
+    ratings = _ratings()['ratings']
+    out = {}
+    acc = current_account()
+    for slug in {k for k in stats.get('downloads', {})} | {r['app_slug'] for r in ratings}:
+        out[slug] = {
+            'downloads': int(stats.get('downloads', {}).get(slug, {}).get('total', 0)),
+            'rating': rating_summary(slug, ratings),
+        }
+    mine = {}
+    if acc:
+        for r in ratings:
+            if r['account_id'] == acc['id']:
+                mine[r['app_slug']] = r['stars']
+    return jsonify({'ok': True, 'apps': out, 'mine': mine})
+
+
+@app.route('/api/apps/<slug>/download', methods=['POST'])
+def api_download(slug):
+    apps = read_apps()
+    entry = next((a for a in apps.get('apps', []) if a['slug'] == slug), None)
+    if not entry:
+        return jsonify({'ok': False, 'error': 'not found'}), 404
+    acc = current_account()
+    ip = (request.headers.get('X-Forwarded-For', request.remote_addr or '') or '').split(',')[0].strip()
+    who = acc['id'] if acc else hashlib.sha256(ip.encode()).hexdigest()[:16]
+    stats = _stats()
+    rec = stats.setdefault('downloads', {}).setdefault(slug, {'total': 0, 'last': {}})
+    last = rec.setdefault('last', {}).get(who, 0)
+    counted = (now() - last) > 86400
+    if counted:
+        rec['total'] = int(rec.get('total', 0)) + 1
+        rec['last'][who] = now()
+        _save(STATS_PATH, stats)
+    return jsonify({'ok': True, 'counted': counted,
+                    'downloads': int(rec.get('total', 0)),
+                    'url': entry.get('apk')})
+
+
+@app.route('/api/apps/<slug>/rate', methods=['POST'])
+def api_rate(slug):
+    acc = current_account()
+    if not acc:
+        return jsonify({'ok': False, 'error': 'Sign in to rate an app'}), 401
+    body = json_body()
+    try:
+        stars = int(body.get('stars'))
+    except (TypeError, ValueError):
+        stars = 0
+    if stars < 1 or stars > 5:
+        return jsonify({'ok': False, 'error': 'Rating must be 1 to 5 stars'}), 400
+    data = _ratings()
+    found = None
+    for r in data['ratings']:
+        if r['app_slug'] == slug and r['account_id'] == acc['id']:
+            found = r
+            break
+    if found:
+        found['stars'] = stars
+        found['updated_at'] = iso()
+    else:
+        data['ratings'].append({'app_slug': slug, 'account_id': acc['id'],
+                                'stars': stars, 'updated_at': iso()})
+    _save(RATINGS_PATH, data)
+    return jsonify({'ok': True, 'rating': rating_summary(slug, data['ratings']), 'mine': stars})
+
+
+@app.route('/api/me/submissions')
+def api_my_submissions():
+    acc = current_account()
+    if not acc:
+        return jsonify({'ok': False, 'error': 'Sign in first'}), 401
+    apps = read_apps()
+    by_slug = {a['slug']: a for a in apps.get('apps', [])}
+    stats = _stats().get('downloads', {})
+    ratings = _ratings()['ratings']
+    out = []
+    for meta in all_subs():
+        if meta.get('owner_account_id') != acc['id']:
+            continue
+        pub = meta.get('published') or {}
+        slug = pub.get('slug')
+        entry = by_slug.get(slug) if slug else None
+        out.append({
+            'id': meta['id'],
+            'app_name': meta.get('app_name'),
+            'status': meta.get('status'),
+            'version': meta.get('version_name'),
+            'created_at': meta.get('created_at'),
+            'updated_at': meta.get('updated_at'),
+            'slug': slug,
+            'url': pub.get('url'),
+            'downloads': int(stats.get(slug, {}).get('total', 0)) if slug else 0,
+            'rating': rating_summary(slug, ratings) if slug else {'count': 0, 'average': None},
+            'review_notes': [n for n in meta.get('review_notes', []) if n.get('text')][-3:],
+        })
+    out.sort(key=lambda m: m.get('created_at', ''), reverse=True)
+    return jsonify({'ok': True, 'account': public_account(acc), 'submissions': out})
+
+
+@app.route('/api/admin/assign', methods=['POST'])
+def admin_assign():
+    if not admin_ok():
+        return jsonify({'ok': False, 'error': 'unauthorized'}), 401
+    body = json_body()
+    sid = body.get('id')
+    email = (body.get('email') or '').strip().lower()
+    meta = read_sub(sid) if sid else None
+    if not meta:
+        return jsonify({'ok': False, 'error': 'not found'}), 404
+    data = _load(ACCOUNTS_PATH, {'accounts': []})
+    acc = next((a for a in data['accounts'] if a['email'].lower() == email or a['username'].lower() == email), None)
+    if not acc:
+        return jsonify({'ok': False, 'error': 'no account with that email or username'}), 404
+    meta['owner_account_id'] = acc['id']
+    write_sub(sid, meta)
+    return jsonify({'ok': True, 'account': public_account(acc)})
 
 
 @app.errorhandler(413)
