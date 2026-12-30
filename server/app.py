@@ -532,7 +532,15 @@ def publish(meta):
         if a.get('package') and a.get('package') == last.get('package'):
             existing = a
             break
-    slug = existing['slug'] if existing else slugify(meta['app_name'], 'app-%s' % meta['id'])
+    if existing:
+        slug = existing['slug']
+    else:
+        slug = slugify(meta['app_name'], '')
+        if not slug:
+            parts = (last.get('package') or '').split('.')
+            slug = slugify('-'.join(parts[-2:]) if len(parts) >= 2 else (parts[-1] if parts else ''), '')
+        if not slug:
+            slug = 'app-%s' % meta['id']
     if not existing:
         while any(a['slug'] == slug for a in apps['apps']):
             slug = '%s-%s' % (slug, secrets.token_hex(2))
